@@ -3,9 +3,8 @@
 
 \section{Latar Belakang}
 
-Beberapa tahun terakhir ditandai oleh perkembangan kecerdasan buatan
-(\textit{artificial intelligence}, AI) yang berlangsung sangat pesat, baik
-pada layanan komersial berbayar maupun pada model \textit{open-weight}.
+Beberapa tahun terakhir perkembangan kecerdasan buatan berlangsung sangat pesat,
+baik pada layanan komersial berbayar maupun pada model \textit{open-weight}.
 Kapasitas komputasi AI global tumbuh rata-rata 3,3 kali per tahun sejak 2022
 dan mencapai 17,1 juta \textit{H100-equivalents} \citep{aiindex2026},
 sementara biaya inferensi untuk kemampuan yang setara dengan GPT-3.5 turun
@@ -189,9 +188,7 @@ Manfaat yang diharapkan adalah sebagai berikut.
 
 \section{Tinjauan Pustaka}
 
-Berikut beberapa literatur kunci yang menjadi acuan penelitian ini.
-
-\citet{latentmas} mengusulkan LatentMAS, kerangka kolaborasi
+\citep{latentmas} mengusulkan LatentMAS, kerangka kolaborasi
 \textit{multi-agent} di ruang laten dengan dua mekanisme yang dipakai
 penelitian ini. Pertama, menghasilkan pikiran laten di dalam satu agen: model
 menambahkan representasi lapisan terakhir secara autoregresif sebagai pengganti
@@ -202,16 +199,16 @@ dari satu agen ke agen berikutnya tanpa penulisan teks. Penelitian ini memakai
 mekanisme kedua sebagai medium komunikasi laten, dan mekanisme pertama sebagai
 salah satu formulasi penalaran yang dibandingkan (\textit{raw}).
 
-\citet{softthinking} mengusulkan \textit{soft thinking}, yang mengganti
+\citep{softthinking} mengusulkan \textit{soft thinking}, yang mengganti
 pemilihan token diskret selama penalaran dengan \textit{concept token} berupa
 kombinasi berbobot \textit{embedding} token menurut distribusi peluangnya.
-\citet{stochsoft} menelaah mekanisme kerjanya dan menunjukkan bahwa penalaran
+\citep{stochsoft} menelaah mekanisme kerjanya dan menunjukkan bahwa penalaran
 lunak yang deterministik cenderung terkunci pada token berpeluang tertinggi.
 Penelitian ini membandingkan kedua sisi tersebut secara langsung: formulasi
 \textit{soft} yang mempertahankan seluruh distribusi dan formulasi
 \textit{sample} yang mengambil satu token melalui \textit{sampling}.
 
-\citet{moi} mengusulkan \textit{Mixture of Inputs} dan memandang pembentukan
+\citep{moi} mengusulkan \textit{Mixture of Inputs} dan memandang pembentukan
 masukan bagi langkah berikutnya sebagai persoalan inferensi Bayes. Distribusi
 peluang keluaran model diperlakukan sebagai parameter konsentrasi
 \textit{prior} Dirichlet dan token hasil pengambilan sampel sebagai satu
@@ -225,7 +222,7 @@ parameter. MoI dirancang untuk penalaran satu model dan belum diuji sebagai
 mekanisme komunikasi pada sistem \textit{multi-agent}; celah itulah yang
 menjadi titik tolak penelitian ini.
 
-\citet{coconut} dan survei \citet{latentsurvey} menempatkan ketiga pendekatan
+\citep{coconut} dan survei \citep{latentsurvey} menempatkan ketiga pendekatan
 di atas dalam paradigma penalaran laten yang lebih luas, yaitu pemindahan
 langkah penalaran dari barisan token diskret ke ruang representasi kontinu.
 

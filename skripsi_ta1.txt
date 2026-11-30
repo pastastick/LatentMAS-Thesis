@@ -1,0 +1,94 @@
+% ============================================================================
+% PROPOSAL TUGAS AKHIR (TA 1) — Program Studi Statistika UGM
+% Template kelas: laporanta1mathugm.cls
+% Kompilasi: latexmk -pdf skripsi_ta1.tex
+% ============================================================================
+
+\documentclass{laporanta1statugm}
+
+% ============================================================================
+% PAKET TAMBAHAN
+% ============================================================================
+
+\usepackage{bm}                     % Simbol matematika tebal
+\usepackage{booktabs}               % Tabel: \toprule, \midrule, \bottomrule
+\usepackage[most]{tcolorbox}        % Kotak dan kartu informasi
+\usepackage{tikz}                   % Diagram dan ilustrasi
+\usepackage{amsmath}                % Persamaan matematika
+\usepackage{amssymb}                % Simbol matematika tambahan
+
+\usetikzlibrary{
+    shapes.geometric,
+    positioning,
+    arrows.meta,
+    calc
+}
+
+% ============================================================================
+% PERINTAH BANTU
+% ============================================================================
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\important}[1]{\textbf{#1}}
+\newcommand{\todo}[1]{%
+    {\color{red}\textbf{[TODO: #1]}}%
+}
+\newcommand{\draft}{%
+    {\color{red}\textit{[DRAFT]}}%
+}
+
+% Penanda untuk formula yang memerlukan verifikasi sumber
+\newcommand{\needref}[1]{%
+    {\color{blue}\textbf{[VERIFIKASI: #1]}}%
+}
+
+% ============================================================================
+% METADATA LAPORAN
+% ============================================================================
+
+\titleind{
+    Perbandingan Penalaran dan Komunikasi Berbasis Ruang Laten
+    pada Sistem Multi-Agen: \textit{Mixture of Inputs} terhadap
+    Metode Penalaran Laten Lain dan Komunikasi Berbasis Teks
+}
+
+\fullname{Harun Yahya}
+\NIM{22/505239/PA/21749}
+\firstsupervisor{Atina Husnaqilati, S.Si., M.Sc., Ph.D.}
+\yearsubmit{2026}
+
+% ============================================================================
+
+\begin{document}
+\cover
+
+% ---------------------------------------------------------------------------
+% Abstrak
+% ---------------------------------------------------------------------------
+
+\clearpage
+\input{build/bab/Abstract_TA1}
+
+% ---------------------------------------------------------------------------
+% Daftar Isi
+% ---------------------------------------------------------------------------
+
+\newpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DAFTAR ISI}
+\tableofcontents
+
+% ---------------------------------------------------------------------------
+% Isi Bab
+% ---------------------------------------------------------------------------
+
+\input{build/bab/Bab1}
+\input{build/bab/Bab2}
+\input{build/bab/Bab3}
+
+% ---------------------------------------------------------------------------
+% Daftar Pustaka
+% ---------------------------------------------------------------------------
+\input{build/bab/DaftarPustaka}
+
+\end{document}

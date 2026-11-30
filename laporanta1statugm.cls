@@ -257,7 +257,7 @@
 
        {\normalfont
        \begin{tabular}{rl}
-       PEMBIMBING~:&\@firstsupervisor\\
+      %  PEMBIMBING~:&\@firstsupervisor\\
        &\@secondsupervisor\\
        \end{tabular}
        }

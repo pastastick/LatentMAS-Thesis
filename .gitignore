@@ -19,6 +19,7 @@ wheels/
 *.toc
 *.synctex.gz
 *.bak-format
+*.bak
 
 # Bahan pemikiran & perencanaan.
 assets/
