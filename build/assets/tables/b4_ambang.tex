@@ -1,0 +1,21 @@
+\begin{table}[htbp]
+\centering
+\caption{Sumbu interpolasi antara \texttt{raw} dan \texttt{soft}. Vektor
+langkah laten dibentuk sebagai $(1-\alpha)$ bagian \texttt{raw} dan $\alpha$
+bagian \texttt{soft}, lalu dinormalkan. Kolom kedua adalah kedekatan
+geometris terhadap \textit{embedding} token nyata, kolom ketiga akurasi
+HumanEval+ pada $n=100$ soal yang sama.}
+\label{tab:b4-ambang}
+\small
+\begin{tabular}{lcc}
+\hline
+$\alpha$ & $\max_i\cos$ & Akurasi HumanEval+ \\
+\hline
+$0,00$ $=$ \texttt{raw} & 0,312 & 0,42 \\
+$0,25$  & 0,452 & 0,28 \\
+$0,50$  & 0,720 & 0,68 \\
+$0,75$  & 0,924 & 0,69 \\
+$1,00$ $=$ \texttt{soft} & 0,927 & 0,69 \\
+\hline
+\end{tabular}
+\end{table}

@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\caption{Rekapitulasi lintas tiga tolok ukur (rerata tak berbobot atas GSM8K,
+ARC-C, dan HumanEval+; kolom terakhir adalah jumlah).}
+\label{tab:b4-ringkas}
+\small
+\begin{tabular}{lccccc}
+\hline
+Perlakuan & Akurasi & Laju format & \textit{Token}/soal & Detik/soal & Jawaban rusak \\
+\hline
+Teks (acuan) & 0,863 & 1,000 & 974,3 & 64,8 & 0 \\
+\hline
+\texttt{raw} & 0,713 & \textbf{0,993} & 202,6 & 19,4 & 6 \\
+\texttt{soft} & 0,837 & 0,987 & 156,0 & \textbf{13,3} & 1 \\
+\texttt{sample} & 0,847 & 0,990 & 153,1 & 14,1 & \textbf{0} \\
+\texttt{moi} & \textbf{0,850} & \textbf{0,993} & \textbf{152,1} & 15,1 & 1 \\
+\hline
+\end{tabular}
+\end{table}
