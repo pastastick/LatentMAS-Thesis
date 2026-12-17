@@ -1,6 +1,8 @@
 \chapter{Hiperparameter dan Lingkungan Eksekusi}
 \label{lamp:hparam}
 
+Konfigurasi model dan pembangkitan yang digunakan dalam eksperimen dirangkum berikut.
+
 \begin{longtable}{ll}
 \hline
 Parameter & Nilai \\
@@ -17,8 +19,9 @@ Suhu pembangkitan & 0,60 \\
 \textit{top-p} & 0,95 \\
 Token baru maksimum & 2048 \\
 Rantai agen & \texttt{planner}, \texttt{critic}, \texttt{refiner}, \texttt{judger} \\
-
-GPU & NVIDIA A40 46 GB, CUDA 12.8 \\
-Kerangka kerja & PyTorch 2.6.0+cu124, HuggingFace Transformers \\
+\hline
+GPU & NVIDIA A40 46 GB \\
+Platform komputasi & CUDA \\
+Kerangka kerja & PyTorch, HuggingFace Transformers \\
 \hline
 \end{longtable}
