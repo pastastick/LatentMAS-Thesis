@@ -1,0 +1,121 @@
+% Lampiran E — Dokumentasi sumber dan struktur artefak eksperimen
+% Memerlukan paket: array, longtable
+\chapter{Dokumentasi Sumber dan Struktur Artefak Eksperimen}
+\label{lampiran:dokumentasi-artefak}
+
+Lampiran ini mendokumentasikan hubungan antara rancangan eksperimen,
+berkas hasil, dan transkrip yang digunakan dalam analisis. Dokumentasi
+dibatasi pada artefak yang tersedia dalam proyek penelitian. Lampiran ini
+tidak dimaksudkan sebagai pengganti kode sumber atau sebagai klaim bahwa
+seluruh proses eksperimen dapat direproduksi hanya dari berkas hasil.
+
+\section{Struktur Eksperimen Utama}
+
+Eksperimen utama terdiri atas lima perlakuan komunikasi atau representasi
+laten, yaitu \texttt{text}, \texttt{raw}, \texttt{soft}, \texttt{sample},
+dan \texttt{moi}, yang dievaluasi pada tiga benchmark. Setiap kombinasi
+perlakuan dan benchmark memuat 100 soal, sehingga keseluruhan rancangan
+mencakup 15 sel eksperimen utama.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\caption{Matriks eksperimen utama}
+\label{tab:lampiran-e-matriks}
+\begin{tabular}{p{2.4cm}p{7.2cm}r}
+\hline
+\textbf{Komponen} & \textbf{Kategori} & \textbf{Jumlah} \\
+\hline
+Perlakuan & \texttt{text}, \texttt{raw}, \texttt{soft}, \texttt{sample}, \texttt{moi} & 5 \\
+Benchmark & GSM8K, ARC-Challenge, HumanEval+ & 3 \\
+Soal per sel & Setiap kombinasi perlakuan--benchmark & 100 \\
+Sel eksperimen utama & 5 perlakuan $\times$ 3 benchmark & 15 \\
+Observasi soal utama & 15 sel $\times$ 100 soal & 1.500 \\
+\hline
+\end{tabular}
+\end{table}
+
+Setiap sel menggunakan model Qwen3-8B dan alur agen berurutan
+Planner $\rightarrow$ Critic $\rightarrow$ Refiner $\rightarrow$ Judger.
+Jumlah observasi pada tabel merupakan jumlah evaluasi soal dalam matriks,
+bukan jumlah soal unik lintas-sel.
+
+\section{Jenis Artefak dan Fungsinya}
+
+Berkas hasil terstruktur dan transkrip memiliki fungsi yang berbeda.
+Berkas JSON digunakan sebagai sumber ringkasan dan hasil per soal,
+sedangkan berkas Markdown menyimpan rekaman pemanggilan model yang
+tersedia untuk pemeriksaan lebih rinci.
+
+\begin{longtable}{p{3.0cm}p{5.2cm}p{5.0cm}}
+\caption{Jenis artefak eksperimen dan kegunaannya}
+\label{tab:lampiran-e-artefak}\\
+\hline
+\textbf{Artefak} & \textbf{Isi yang terdokumentasi} & \textbf{Penggunaan dan batasan} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Artefak} & \textbf{Isi yang terdokumentasi} & \textbf{Penggunaan dan batasan} \\
+\hline
+\endhead
+Berkas hasil JSON & Metadata sel, ringkasan metrik, dan hasil evaluasi per soal. & Digunakan untuk menyusun hasil kuantitatif utama dan menelusuri keluaran per soal. \\
+\hline
+Transkrip Markdown kondisi \texttt{text} & Rekaman pemanggilan model untuk agen dalam rantai, termasuk metadata pemanggilan yang tercatat. & Digunakan untuk menghitung ringkasan token dan durasi per agen pada Lampiran D. \\
+\hline
+Transkrip kondisi KV & Rekaman yang tersedia dari pemanggilan pada jalur komunikasi berbasis KV. & Tidak menyediakan metrik prompt/token/waktu internal per agen secara lengkap; tidak digunakan untuk mengisi metrik per agen yang tidak tercatat. \\
+\hline
+Sampel transkrip hibrida & Contoh komunikasi dengan \texttt{kv\_and\_text}, masing-masing lima soal per benchmark. & Digunakan sebagai ilustrasi alur komunikasi pada Lampiran B dan C, bukan sebagai sumber estimasi kuantitatif utama. \\
+\hline
+\end{longtable}
+
+\section{Penamaan dan Pengelompokan Berkas}
+
+Pada implementasi benchmark, hasil sel disimpan sebagai berkas JSON dengan
+pola nama yang memuat identitas benchmark, metode, dan mode komunikasi.
+Skrip eksperimen juga menyediakan parameter tag untuk membedakan keluaran
+antar-run. Transkrip pemanggilan model dikelompokkan menggunakan stem yang
+berkorespondensi dengan identitas sel, sehingga hasil terstruktur dan
+transkrip dapat ditelusuri sebagai artefak yang berkaitan.
+
+Secara konseptual, pola nama hasil benchmark adalah
+\texttt{bench\_<benchmark>\_<metode>\_<komunikasi>\_<tag>.json}.
+Komponen \texttt{tag} dapat tidak dicantumkan apabila tidak digunakan.
+Nama berkas aktual tetap mengikuti nama yang tersimpan pada direktori
+hasil eksperimen.
+
+\section{Pemisahan Sumber untuk Analisis}
+
+Untuk menjaga konsistensi antara rancangan Bab IV dan lampiran, sumber
+analisis dipisahkan sebagai berikut.
+
+\begin{enumerate}
+    \item Hasil kuantitatif utama bersumber dari 15 sel eksperimen utama
+    dengan 100 soal pada setiap sel.
+    \item Ringkasan token dan durasi per agen pada Lampiran D hanya
+    dihitung dari transkrip kondisi \texttt{text} yang mencatat metadata
+    pemanggilan tiap agen.
+    \item Contoh pada Lampiran B dan C berasal dari sampel transkrip
+    hibrida lima soal per benchmark. Sampel tersebut hanya menjelaskan
+    bentuk pertukaran informasi dan tidak digabungkan ke dalam hasil
+    kuantitatif utama.
+    \item Kondisi tambahan di luar lima perlakuan utama, termasuk
+    eksperimen eksploratif atau baseline tambahan, tidak dimasukkan ke
+    dalam matriks utama kecuali dinyatakan secara eksplisit pada bagian
+    hasil yang relevan.
+\end{enumerate}
+
+\section{Batas Ketersediaan Informasi}
+
+Tidak semua aspek internal eksekusi tercatat dalam artefak yang tersedia.
+Secara khusus, transkrip yang tersedia belum memberikan dasar yang memadai
+untuk menyajikan metrik per agen pada kondisi KV, rata-rata langkah laten
+aktual per agen, panjang akhir KV cache, maupun penggunaan memori GPU
+puncak. Oleh karena itu, nilai-nilai tersebut tidak diturunkan melalui
+estimasi dari metrik lain dan tidak disajikan sebagai hasil eksperimen.
+
+Dokumentasi ini juga tidak menyatakan bahwa satu seed atau satu kali
+eksekusi mewakili variasi antar-run. Klaim mengenai replikasi multi-seed
+hanya dapat dibuat apabila tersedia berkas hasil dari run independen yang
+dapat diidentifikasi secara terpisah. Dengan demikian, lampiran ini
+berfungsi sebagai peta keterlacakan artefak dan batas interpretasinya,
+bukan sebagai sertifikasi reproduksibilitas penuh.
