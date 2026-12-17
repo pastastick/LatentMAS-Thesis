@@ -1,0 +1,29 @@
+\textit{Multi-Agent Systems} (MASs) based on \textit{Large Language Models}
+(LLMs) generally use text as the communication medium between agents.
+As an alternative, latent-space communication through
+\textit{key-value cache} (KV-cache) enables information exchange in the
+form of the model's internal representations without requiring
+conversion into text. This study aims to evaluate the efficiency of
+KV-cache-based communication and compare the
+\textit{Mixture of Inputs} (MoI) method with three other latent
+reasoning formulations, namely \textit{raw}, \textit{soft}, and
+\textit{sample}. MoI employs a Bayesian approach to construct input
+representations based on posterior weights. The experiments were
+conducted using the \textit{open-weight} Qwen3-8B model in a sequential
+multi-agent system consisting of a \textit{planner}, \textit{critic},
+\textit{refiner}, and \textit{judger}. Evaluation was performed on
+three \textit{benchmarks}: GSM8K, ARC-Challenge, and HumanEval+.
+Performance was measured in terms of accuracy, \textit{correct format
+rate}, output token count, and inference time. This study also includes
+a geometric analysis of latent representations and an interpolation
+experiment between \textit{raw} and \textit{soft} representations.
+The results show that KV-cache reduces token usage by 75.0\%--87.8\%
+and achieves inference speeds 2.5--6.1 times faster than text-based
+communication. Among the latent reasoning methods, MoI achieves the
+highest average accuracy of 0.850 and the lowest output token count,
+at 152.1 tokens per question. The geometric analysis indicates that
+\textit{soft}, \textit{sample}, and MoI representations have greater
+proximity to the token \textit{input embedding} space than
+\textit{raw} representations. The interpolation experiment also
+reveals an association between geometric proximity and accuracy,
+although this relationship is not linear.

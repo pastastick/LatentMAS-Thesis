@@ -1,0 +1,3418 @@
+\chapter{METODOLOGI PENELITIAN}
+
+Penelitian ini membandingkan \textit{Mixture of Inputs} (MoI), yaitu
+metode \textit{reasoning} melalui representasi laten, dengan tiga metode
+lain: \code{raw} (\textit{input-output alignment}), \code{soft}
+(\textit{Soft Thinking}), dan \code{sample} (\textit{discrete token}). Keempatnya
+diterapkan pada sistem multi-agen yang berkomunikasi melalui transfer
+\textit{KV-cache}, yang selanjutnya juga dibandingkan dengan sistem
+multi-agen standar berbasis teks.
+
+%==========================================================================
+
+\section{Arsitektur Qwen3-8B}
+\label{sec:m-arsitektur}
+
+Penelitian ini menggunakan Qwen3-8B, yaitu model bahasa autoregresif dengan arsitektur \textit{Transformer decoder-only} \citep{qwen3}. Model ini memiliki 36 lapisan \textit{decoder} dan dimensi \textit{hidden state} sebesar $d=4096$. Arsitektur ini berperan dalam menghasilkan representasi internal (\textit{hidden state}) yang digunakan untuk membentuk penalaran laten serta menyediakan \textit{key-value cache} (KV-cache) yang memungkinkan informasi dari pemrosesan sebelumnya digunakan kembali sebagai medium komunikasi.
+
+Parameter arsitektur Qwen3-8B yang relevan dengan penelitian ini dirangkum pada Tabel~\ref{tab:m-arsitektur}.
+
+\begin{table}[H]
+    \centering
+    \caption{Parameter arsitektur Qwen3-8B yang digunakan dalam penelitian.}
+    \label{tab:m-arsitektur}
+    \small
+    \begin{tabular}{lll}
+        \hline
+        Komponen & Nilai & Sumber \\
+        \hline
+        Jumlah lapisan $L$ & $36$ & \citet{qwen3} \\
+        Dimensi \textit{hidden state} $d$ & $4096$ & \citet{qwen3} \\
+        \textit{Query heads} $H_q$ & $32$ & \citet{qwen3} \\
+        \textit{Key-value heads} $H_{kv}$ & $8$ & \citet{qwen3} \\
+        Dimensi tiap \textit{head} $d_k$ & $128$ & $d/H_q$ \\
+        Ukuran kosakata $V$ & $151\,936$ & Pengukuran model \\
+        \textit{Embedding} masukan dan keluaran & \textit{Untied} & \citet{qwen3} \\
+        Normalisasi & RMSNorm, \textit{pre-norm} & \citet{qwen3} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{\textit{Hidden State} dan Pembentukan Representasi Laten}
+\label{subsec:m-hidden-state}
+
+Teks masukan terlebih dahulu diubah menjadi urutan token melalui proses
+tokenisasi. Setiap token dipetakan menjadi ID numerik yang merepresentasikan
+entri tertentu dalam kosakata (\textit{vocabulary}) model. ID tersebut
+kemudian digunakan untuk mengambil vektor dari matriks
+\textit{embedding} masukan (\textit{input embedding})
+$\bm{W}_{\mathrm{in}}\in\mathbb{R}^{V\times d}$, dengan $V$ merupakan
+ukuran kosakata dan $d$ merupakan dimensi embedding. Proses ini
+menghasilkan urutan vektor yang menjadi masukan bagi model.
+
+Urutan vektor tersebut diproses melalui seluruh lapisan
+\textit{decoder} untuk menghasilkan representasi kontekstual. Setiap
+lapisan melakukan transformasi terhadap representasi yang diterimanya,
+sehingga representasi pada lapisan berikutnya memuat informasi yang
+telah diolah oleh lapisan-lapisan sebelumnya. Proses pembentukan
+representasi pada setiap lapisan dijelaskan pada
+Subsection~\ref{subsec:m-decoder}.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{
+\begin{tikzpicture}[
+    >=Stealth,
+    font=\footnotesize,
+    node distance=0.55cm,
+    box/.style={
+        draw, rounded corners=3pt, align=center,
+        minimum width=3.4cm, minimum height=0.7cm,
+        inner sep=3pt
+    },
+    smallbox/.style={
+        draw, rounded corners=3pt, align=center,
+        minimum width=2.8cm, minimum height=0.65cm,
+        inner sep=3pt
+    },
+    arrow/.style={->, thick},
+    cachearrow/.style={->, thick, dashed}
+]
+
+% INPUT
+\node[box] (text) {Teks masukan};
+\node[box, below=of text] (token)
+    {Tokenisasi};
+\node[box, below=of token] (ids)
+    {Token IDs};
+\node[box, below=of ids] (embed)
+    {\textit{Input embedding}};
+
+\draw[arrow] (text) -- (token);
+\draw[arrow] (token) -- (ids);
+\draw[arrow] (ids) -- (embed);
+
+% DECODER BLOCK
+\node[smallbox, right=2.0cm of token] (norm1)
+    {RMSNorm};
+\node[smallbox, below=of norm1] (attn)
+    {\textit{Causal GQA}\\
+     $H_q=32,\ H_{kv}=8$};
+\node[smallbox, below=of attn] (res1)
+    {Residual connection};
+\node[smallbox, below=of res1] (norm2)
+    {RMSNorm};
+\node[smallbox, below=of norm2] (ffn)
+    {\textit{SwiGLU FFN}};
+\node[smallbox, below=of ffn] (res2)
+    {Residual connection};
+
+\draw[arrow] (norm1) -- (attn);
+\draw[arrow] (attn) -- (res1);
+\draw[arrow] (res1) -- (norm2);
+\draw[arrow] (norm2) -- (ffn);
+\draw[arrow] (ffn) -- (res2);
+
+% DETAIL ATTENTION
+\node[smallbox, right=1.0cm of attn] (qkv)
+    {Proyeksi Q, K, V};
+\node[smallbox, below=of qkv] (rope)
+    {RoPE};
+\node[smallbox, below=of rope] (gqa)
+    {Mekanisme GQA};
+
+\draw[arrow] (qkv) -- (rope);
+\draw[arrow] (rope) -- (gqa);
+
+\draw[arrow] (attn.east) -- (qkv.west);
+\draw[arrow] (gqa.west) -- ++(-0.4,0) |- (attn.south);
+
+% DECODER BOUNDARY
+\node[
+    draw, dashed, rounded corners=5pt,
+    inner sep=6pt,
+    fit=(norm1)(attn)(res1)(norm2)(ffn)(res2)(qkv)(rope)(gqa),
+    label={[font=\footnotesize\bfseries]above:
+    Blok \textit{decoder} $\times 36$}
+] (decoder) {};
+
+% KV CACHE
+\node[box, right=1.0cm of gqa] (cache)
+    {KV-cache\\
+     \textit{Key} dan \textit{value}};
+
+\draw[cachearrow] (qkv.east) -- (cache.west);
+
+% CONNECT INPUT TO DECODER
+\draw[arrow] (embed.east) -- ++(0.6,0)
+    |- (norm1.west);
+
+% OUTPUT
+\node[box, below=0.7cm of res2] (finalnorm)
+    {Final RMSNorm};
+\node[box, below=of finalnorm] (hidden)
+    {\textit{Hidden state}};
+\node[box, below=of hidden] (logits)
+    {\textit{Logits}};
+\node[box, below=of logits] (prob)
+    {Distribusi probabilitas};
+\node[box, below=of prob] (select)
+    {Pemilihan token};
+\node[box, below=of select] (output)
+    {Teks keluaran};
+
+\draw[arrow] (res2) -- (finalnorm);
+\draw[arrow] (finalnorm) -- (hidden);
+\draw[arrow] (hidden) -- (logits);
+\draw[arrow] (logits) -- (prob);
+\draw[arrow] (prob) -- (select);
+\draw[arrow] (select) -- (output);
+
+% AUTOREGRESSIVE FEEDBACK
+\draw[arrow, rounded corners=5pt]
+    (select.west) -- ++(-0.8,0)
+    -| ([xshift=-0.6cm]embed.west)
+    -- (embed.west);
+
+\end{tikzpicture}
+}
+\caption{Arsitektur Qwen3-8B.}
+\label{fig:arsitektur-internal-qwen3}
+\end{figure}
+
+Pada posisi terakhir, representasi setelah lapisan terakhir
+dinormalisasi menggunakan \textit{Root Mean Square Normalization}
+(RMSNorm) untuk memperoleh \textit{hidden state}. Untuk suatu vektor
+$\bm{x}\in\mathbb{R}^{d}$, RMSNorm didefinisikan sebagai
+
+\begin{equation*}
+\operatorname{RMSNorm}(\bm{x})
+=
+\frac{\bm{x}}
+{\sqrt{
+\frac{1}{d}\sum_{j=1}^{d}x_j^2+\epsilon
+}}
+\odot\bm{g},
+\end{equation*}
+dengan $\bm{g}\in\mathbb{R}^{d}$ merupakan vektor parameter penguatan
+yang dipelajari, $\epsilon$ merupakan konstanta untuk menjaga stabilitas
+perhitungan, dan $\odot$ menyatakan perkalian Hadamard. Pada penelitian
+ini digunakan $\epsilon=10^{-6}$.
+
+Jika $\bm{x}_n^{(L)}\in\mathbb{R}^{d}$ menyatakan representasi pada
+posisi terakhir $n$ setelah lapisan ke-$L$, maka \textit{hidden state}
+yang digunakan dalam penelitian ini dinyatakan sebagai
+
+\begin{equation}
+\label{eq:hidden-state}
+\bm{h}_{k-1}
+=
+\operatorname{RMSNorm}\left(\bm{x}_n^{(L)}\right),
+\qquad
+\bm{h}_{k-1}\in\mathbb{R}^{d}.
+\end{equation}
+
+Indeks $k-1$ menunjukkan bahwa representasi tersebut telah tersedia
+sebelum langkah laten ke-$k$ dibentuk. Metode laten memetakan
+$\bm{h}_{k-1}$ menjadi vektor masukan baru $\bm{z}_k$, yang kemudian
+diproses kembali oleh model untuk memperoleh representasi pada langkah
+berikutnya.
+
+Selain digunakan untuk membentuk representasi laten, \textit{hidden
+state} juga dapat digunakan untuk menghasilkan prediksi token
+berikutnya. Proses ini menggunakan matriks proyeksi keluaran
+(\textit{output embedding} atau \textit{unembedding})
+$\bm{W}_{\mathrm{out}}\in\mathbb{R}^{V\times d}$, yang memetakan
+representasi berdimensi $d$ ke ruang kosakata berdimensi $V$.
+Untuk suatu $\bm{h}\in\mathbb{R}^{d}$, diperoleh
+
+\begin{equation*}
+\bm{\ell}
+=
+\bm{W}_{\mathrm{out}}\bm{h},
+\end{equation*}
+dengan $\bm{\ell}\in\mathbb{R}^{V}$ merupakan vektor \textit{logit}.
+Setiap elemen logit merepresentasikan skor suatu token dalam kosakata
+sebelum dikonversi menjadi probabilitas. Distribusi probabilitas token
+diperoleh dengan menerapkan fungsi \textit{softmax} pada logit, yaitu
+
+\begin{equation*}
+\bm{p}
+=
+\operatorname{softmax}(\bm{\ell}),
+\end{equation*}
+dengan $\bm{p}\in\mathbb{R}^{V}$ merupakan distribusi probabilitas
+token, yang setiap elemennya bernilai antara nol dan satu serta
+jumlah seluruh elemennya sama dengan satu.
+
+Matriks $\bm{W}_{\mathrm{in}}$ dan $\bm{W}_{\mathrm{out}}$ memiliki
+fungsi yang berbeda. $\bm{W}_{\mathrm{in}}$ memetakan ID token menjadi
+vektor embedding sebagai masukan model, sedangkan
+$\bm{W}_{\mathrm{out}}$ memetakan \textit{hidden state} menjadi logit
+untuk seluruh token dalam kosakata. Distribusi probabilitas yang
+dihasilkan digunakan oleh metode laten yang membentuk representasi
+berdasarkan probabilitas token. Sementara itu, metode \texttt{raw}
+menggunakan $\bm{W}_{\mathrm{in}}$ dan $\bm{W}_{\mathrm{out}}$ untuk
+menyelaraskan ruang representasi keluaran dengan ruang embedding
+masukan.
+
+
+\subsection{Blok \textit{Decoder} dan Aliran Residual}
+\label{subsec:m-decoder}
+
+Setiap lapisan \textit{decoder} pada Qwen3-8B terdiri atas dua sublapisan
+utama, yaitu mekanisme \textit{attention} dan jaringan umpan-maju
+(\textit{feed-forward network} atau FFN). Kedua sublapisan menggunakan
+normalisasi sebelum transformasi (\textit{pre-norm}) dan koneksi
+residual (\textit{residual connection}). Mekanisme \textit{attention}
+menggabungkan informasi dari berbagai posisi token, sedangkan FFN
+mengolah representasi pada setiap posisi secara terpisah. Struktur
+tersebut diterapkan secara berulang pada $L=36$ lapisan
+\textit{decoder} \citep{qwen3}.
+
+Misalkan $\bm{x}_t^{(\ell-1)}\in\mathbb{R}^{d}$ menyatakan representasi
+pada posisi $t$ sebelum memasuki lapisan ke-$\ell$. Representasi ini
+menjadi masukan bagi sublapisan \textit{attention} setelah dinormalisasi
+menggunakan RMSNorm. Keluaran \textit{attention} kemudian ditambahkan
+pada representasi awal melalui koneksi residual, sehingga diperoleh
+
+\begin{equation}
+\label{eq:decoder-attention}
+\widetilde{\bm{x}}_t^{(\ell)}
+=
+\bm{x}_t^{(\ell-1)}
++
+\operatorname{Attn}^{(\ell)}
+\left(
+\operatorname{RMSNorm}
+\left(\bm{x}_t^{(\ell-1)}\right)
+\right),
+\end{equation}
+dengan $\widetilde{\bm{x}}_t^{(\ell)}\in\mathbb{R}^{d}$ merupakan
+representasi setelah sublapisan \textit{attention}. Operasi
+\textit{attention} menggunakan informasi \textit{key} dan
+\textit{value} dari posisi-posisi yang telah diproses, termasuk
+representasi yang tersimpan dalam KV-cache. Pada Qwen3-8B, operasi
+tersebut menggunakan mekanisme GQA yang dibahas pada
+Subsection~\ref{subsec:m-gqa}.
+
+
+Representasi hasil sublapisan \textit{attention} selanjutnya
+dinormalisasi kembali sebelum diproses oleh FFN. Keluaran FFN
+ditambahkan pada representasi sebelumnya melalui koneksi residual
+kedua. Representasi keluaran lapisan ke-$\ell$
+dinyatakan sebagai
+
+\begin{equation}
+\label{eq:decoder-layer}
+\bm{x}_t^{(\ell)}
+=
+\widetilde{\bm{x}}_t^{(\ell)}
++
+\operatorname{MLP}^{(\ell)}
+\left(
+\operatorname{RMSNorm}
+\left(\widetilde{\bm{x}}_t^{(\ell)}\right)
+\right).
+\end{equation}
+
+Persamaan~\eqref{eq:decoder-attention} dan
+\eqref{eq:decoder-layer} menunjukkan bahwa pembaruan representasi
+dilakukan melalui dua tahap pada setiap lapisan. Tahap pertama
+menghasilkan $\widetilde{\bm{x}}_t^{(\ell)}$ setelah pemrosesan
+\textit{attention}, sedangkan tahap kedua menghasilkan
+$\bm{x}_t^{(\ell)}$ setelah pemrosesan FFN. Kedua tahap mempertahankan
+representasi sebelumnya melalui penjumlahan residual.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        box/.style={
+            draw,
+            rounded corners,
+            align=center,
+            minimum width=3.5cm,
+            minimum height=8mm
+        },
+        add/.style={
+            draw,
+            circle,
+            minimum size=6mm,
+            inner sep=0pt
+        },
+        arrow/.style={->, >=stealth, thick},
+        residual/.style={->, >=stealth, thick, dashed}
+    ]
+        % Input
+        \node[box] (input) at (0,0) {
+            Representasi masukan\\
+            $\bm{x}_t^{(\ell-1)}$
+        };
+
+        % Attention sublayer
+        \node[box] (norm1) at (0,-1.3) {RMSNorm};
+        \node[box] (attn) at (0,-2.6) {
+            \textit{Attention}\\
+            (GQA)
+        };
+        \node[add] (add1) at (0,-3.9) {$+$};
+
+        % FFN sublayer
+        \node[box] (norm2) at (0,-5.1) {RMSNorm};
+        \node[box] (ffn) at (0,-6.4) {
+            \textit{SwiGLU FFN}
+        };
+        \node[add] (add2) at (0,-7.7) {$+$};
+
+        % Output
+        \node[box] (output) at (0,-9.0) {
+            Representasi keluaran\\
+            $\bm{x}_t^{(\ell)}$
+        };
+
+        % Main path
+        \draw[arrow] (input) -- (norm1);
+        \draw[arrow] (norm1) -- (attn);
+        \draw[arrow] (attn) -- (add1);
+        \draw[arrow] (add1) -- (norm2);
+        \draw[arrow] (norm2) -- (ffn);
+        \draw[arrow] (ffn) -- (add2);
+        \draw[arrow] (add2) -- (output);
+
+        % Residual connections
+        \draw[residual] (input.east) -- ++(1,0)
+            |- (add1.east);
+
+        \draw[residual] (add1.west) -- ++(-2.2,0)
+            |- (add2.west);
+
+    \end{tikzpicture}
+    \caption{Struktur satu lapisan \textit{decoder} dan aliran residual.}
+    \label{fig:m-decoder}
+\end{figure}
+
+
+Sublapisan FFN menggunakan struktur \textit{SwiGLU} yang terdiri atas
+tiga matriks proyeksi, yaitu $\bm{W}_{g}$ untuk \textit{gate
+projection}, $\bm{W}_{u}$ untuk \textit{up projection}, dan
+$\bm{W}_{d}$ untuk \textit{down projection}. Untuk suatu masukan
+$\bm{u}\in\mathbb{R}^{d}$, transformasi FFN dinyatakan sebagai
+
+\begin{equation*}
+\operatorname{MLP}(\bm{u})
+=
+\bm{W}_{d}
+\left(
+\operatorname{SiLU}(\bm{W}_{g}\bm{u})
+\odot
+(\bm{W}_{u}\bm{u})
+\right),
+\end{equation*}
+dengan $\bm{W}_{g},\bm{W}_{u}\in\mathbb{R}^{d_{\mathrm{ff}}\times d}$
+dan $\bm{W}_{d}\in\mathbb{R}^{d\times d_{\mathrm{ff}}}$.
+Dimensi $d_{\mathrm{ff}}$ menyatakan dimensi representasi antara
+pada FFN, sedangkan $\odot$ menyatakan perkalian Hadamard. Fungsi
+aktivasi SiLU didefinisikan sebagai
+
+\begin{equation*}
+\operatorname{SiLU}(a)
+=
+a\,\sigma(a),
+\end{equation*}
+dengan $\sigma(\cdot)$ merupakan fungsi sigmoid. Pada struktur
+\textit{SwiGLU}, hasil aktivasi dari \textit{gate projection}
+dikalikan secara elemen dengan hasil \textit{up projection}.
+Hasil perkalian tersebut kemudian dipetakan kembali ke dimensi $d$
+melalui \textit{down projection}.
+
+
+Representasi $\bm{x}_t^{(\ell)}$ menjadi masukan bagi lapisan
+berikutnya. Dengan kata lain, keluaran lapisan ke-$\ell$ digunakan
+sebagai masukan lapisan ke-$(\ell+1)$, sehingga proses pembaruan
+representasi berlangsung secara berurutan dari lapisan pertama
+hingga lapisan terakhir. Pada lapisan terakhir, representasi
+$\bm{x}_t^{(L)}$ telah melewati seluruh sublapisan \textit{attention}
+dan FFN. Untuk posisi terakhir $n$, representasi tersebut
+dinormalisasi menggunakan \textit{final RMSNorm} untuk menghasilkan
+\textit{hidden state} sebagaimana dinyatakan pada
+Persamaan~\eqref{eq:hidden-state}.
+
+Aliran representasi dan dua koneksi residual dalam satu lapisan
+\textit{decoder} diilustrasikan pada Gambar~\ref{fig:m-decoder}.
+Sementara itu, posisi blok \textit{decoder} dalam keseluruhan alur
+arsitektur Qwen3-8B ditunjukkan pada Gambar~\ref{fig:arsitektur-internal-qwen3}.
+
+
+\subsection{\textit{Grouped-Query Attention} dan Dimensi \textit{Key-Value}}
+\label{subsec:m-gqa}
+
+Pada sublapisan \textit{attention}, representasi masukan diproyeksikan
+menjadi vektor \textit{query}, \textit{key}, dan \textit{value}.
+Qwen3-8B menggunakan mekanisme \textit{Grouped-Query Attention}
+(GQA), yaitu mekanisme yang memungkinkan beberapa
+\textit{query heads} menggunakan pasangan \textit{key-value heads}
+yang sama. Model ini memiliki $H_q=32$ \textit{query heads} dan
+$H_{kv}=8$ \textit{key-value heads} \citep{qwen3}.
+
+Pada lapisan ke-$\ell$, proyeksi \textit{query}, \textit{key}, dan
+\textit{value} untuk posisi $t$ diperoleh dari representasi
+$\bm{x}_t^{(\ell-1)}$ yang telah dinormalisasi. Secara matematis,
+proyeksi tersebut dinyatakan sebagai
+
+\begin{equation*}
+\begin{aligned}
+\bm{q}_t^{(\ell)}
+&=
+\operatorname{RMSNorm}
+\left(\bm{x}_t^{(\ell-1)}\right)
+\bm{W}_Q^{(\ell)},\\
+\bm{k}_t^{(\ell)}
+&=
+\operatorname{RMSNorm}
+\left(\bm{x}_t^{(\ell-1)}\right)
+\bm{W}_K^{(\ell)},\\
+\bm{v}_t^{(\ell)}
+&=
+\operatorname{RMSNorm}
+\left(\bm{x}_t^{(\ell-1)}\right)
+\bm{W}_V^{(\ell)},
+\end{aligned}
+\end{equation*}
+dengan $\bm{W}_Q^{(\ell)} \in \mathbb{R}^{d \times H_q d_k}$ serta
+$\bm{W}_K^{(\ell)}, \bm{W}_V^{(\ell)} \in
+\mathbb{R}^{d \times H_{kv}d_k}$ merupakan matriks proyeksi
+untuk menghasilkan masing-masing vektor \textit{query},
+\textit{key}, dan \textit{value}.Proyeksi
+\textit{query} menghasilkan $H_q$ kepala, sedangkan proyeksi
+\textit{key} dan \textit{value} masing-masing menghasilkan
+$H_{kv}$ kepala. Dimensi setiap \textit{head} ditentukan oleh
+
+\begin{equation*}
+\begin{aligned}
+d_k
+&= \frac{d}{H_q}\\
+&= \frac{4096}{32}\\
+&= 128.
+\end{aligned}
+\end{equation*}
+
+Dimensi gabungan proyeksi \textit{query} adalah
+$H_qd_k=4096$, sedangkan dimensi gabungan proyeksi \textit{key} dan
+\textit{value} masing-masing adalah $H_{kv}d_k=1024$.
+
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        box/.style={
+            draw,
+            rounded corners,
+            align=center,
+            minimum width=2.4cm,
+            minimum height=7mm
+        },
+        arrow/.style={->, >=stealth}
+    ]
+        % Kelompok query head pertama
+        \node[box] (q1) at (0,2.0) {$\bm{q}^{(1)}$};
+        \node[box] (q2) at (0,1.1) {$\bm{q}^{(2)}$};
+        \node[box] (q3) at (0,0.2) {$\bm{q}^{(3)}$};
+        \node[box] (q4) at (0,-0.7) {$\bm{q}^{(4)}$};
+        \node[box] (kv1) at (4,0.65)
+            {$\bm{k}^{(1)},\bm{v}^{(1)}$};
+
+        \foreach \q in {q1,q2,q3,q4}
+            \draw[arrow] (\q.east) -- (kv1.west);
+
+        % Kelompok query head terakhir
+        \node[box] (q29) at (7,2.0) {$\bm{q}^{(29)}$};
+        \node[box] (q30) at (7,1.1) {$\bm{q}^{(30)}$};
+        \node[box] (q31) at (7,0.2) {$\bm{q}^{(31)}$};
+        \node[box] (q32) at (7,-0.7) {$\bm{q}^{(32)}$};
+        \node[box] (kv8) at (11,0.65)
+            {$\bm{k}^{(8)},\bm{v}^{(8)}$};
+
+        \foreach \q in {q29,q30,q31,q32}
+            \draw[arrow] (\q.east) -- (kv8.west);
+
+        \node at (5.5,-1.8) {$\vdots$};
+        \node at (5.5,2.9) {$\vdots$};
+    \end{tikzpicture}
+    \caption{Ilustrasi pengelompokan \textit{query heads} pada GQA.}
+    \label{fig:m-gqa}
+\end{figure}
+
+Pada GQA, setiap empat \textit{query heads} menggunakan pasangan
+\textit{key-value} yang sama. Untuk \textit{query head} ke-$\eta$,
+dengan $\eta\in\{1,\ldots,32\}$, indeks pasangan
+\textit{key-value} yang digunakan dinyatakan sebagai
+
+\begin{equation}
+\label{eq:gqa-head-mapping}
+g(\eta)
+=
+\left\lceil
+\frac{\eta}{H_q/H_{kv}}
+\right\rceil
+=
+\left\lceil
+\frac{\eta}{4}
+\right\rceil,
+\qquad
+g(\eta)\in\{1,\ldots,8\}.
+\end{equation}
+
+
+Persamaan~\eqref{eq:gqa-head-mapping} menunjukkan bahwa
+\textit{query heads} ke-1 hingga ke-4 menggunakan pasangan
+\textit{key-value} pertama, \textit{query heads} ke-5 hingga
+ke-8 menggunakan pasangan kedua, dan seterusnya hingga seluruh
+32 \textit{query heads} terhubung dengan 8 pasangan
+\textit{key-value}. Ilustrasi pengelompokan tersebut disajikan
+pada Gambar~\ref{fig:m-gqa}.
+
+Sebelum digunakan dalam perhitungan atensi, vektor
+\textit{query} dan \textit{key} diberi informasi posisi menggunakan
+\textit{Rotary Position Embedding} (RoPE). Mekanisme ini menerapkan
+rotasi pada representasi \textit{query} dan \textit{key}
+berdasarkan posisi token, sehingga hubungan posisi antartoken
+dapat dipertimbangkan dalam perhitungan atensi. Vektor hasil
+penerapan RoPE selanjutnya digunakan untuk menghitung bobot
+atensi.
+
+
+Untuk setiap posisi pada lapisan ke-$\ell$, representasi
+\textit{key} dan \textit{value} masing-masing memiliki dimensi
+\begin{equation*}
+    \bm{k}_t^{(\ell,g)},\,
+    \bm{v}_t^{(\ell,g)}
+    \in
+    \mathbb{R}^{d_k}
+    =
+    \mathbb{R}^{128},
+    \qquad
+    g=1,\ldots,H_{kv},
+\end{equation*}
+dengan $H_{kv}=8$, seluruh representasi
+\textit{key} dan \textit{value} pada satu posisi membentuk
+tensor berdimensi $H_{kv}\times d_k$. Untuk $t$ posisi
+yang telah diproses, struktur tensor tersebut dinyatakan sebagai
+\begin{equation}
+    \bm{K}_t^{(\ell)},\,
+    \bm{V}_t^{(\ell)}
+    \in
+    \mathbb{R}^{t\times H_{kv}\times d_k}
+    =
+    \mathbb{R}^{t\times 8\times 128}.
+    \label{eq:gqa-kv-cache-shape}
+\end{equation}
+
+
+Dimensi pertama menunjukkan jumlah posisi, sedangkan dimensi
+kedua dan ketiga masing-masing menunjukkan jumlah
+\textit{key-value heads} dan dimensi setiap \textit{head}.
+Representasi tersebut disimpan dalam KV-cache untuk digunakan
+kembali pada pemrosesan posisi berikutnya. Mekanisme
+penyimpanan dan pembaruannya dijelaskan pada
+Subsection~\ref{subsec:m-kvcache}.
+
+
+\subsection{Key-Value Cache}
+\label{subsec:m-kvcache}
+
+\textit{Key-value cache} (KV-cache) merupakan mekanisme penyimpanan
+representasi \textit{key} dan \textit{value} yang dihasilkan pada
+setiap lapisan \textit{decoder} selama pemrosesan urutan masukan.
+Mekanisme ini memungkinkan model menggunakan kembali representasi
+dari posisi-posisi yang telah diproses tanpa menghitung ulang
+representasi tersebut pada setiap langkah berikutnya.
+
+Pada lapisan ke-$\ell$, setelah $t$ posisi diproses, KV-cache
+dinyatakan sebagai pasangan tensor
+\begin{equation*}
+    \mathrm{KV}_t^{(\ell)}
+    =
+    \left(
+        \bm{K}_t^{(\ell)},
+        \bm{V}_t^{(\ell)}
+    \right),
+\end{equation*}
+dengan $\bm{K}_t^{(\ell)}$ dan $\bm{V}_t^{(\ell)}$ masing-masing
+menyatakan tensor \textit{key} dan \textit{value} dari seluruh
+posisi yang telah diproses. Pada lapisan ke-$\ell$, setelah $t$ posisi diproses, KV-cache
+menyimpan pasangan tensor \textit{key} dan \textit{value}
+sebagaimana ditunjukkan pada Persamaan~\eqref{eq:gqa-kv-cache-shape}.
+
+Ketika model memproses posisi baru, setiap lapisan menghasilkan
+representasi \textit{key} dan \textit{value} untuk posisi tersebut.
+Misalkan representasi baru pada lapisan ke-$\ell$ dinyatakan sebagai
+$\bm{K}_{t+1}^{(\ell,\mathrm{new})}$ dan
+$\bm{V}_{t+1}^{(\ell,\mathrm{new})}$.
+Pembaruan KV-cache dilakukan dengan menggabungkan representasi baru
+pada dimensi posisi, sehingga diperoleh
+\begin{equation}
+    \begin{aligned}
+        \bm{K}_{t+1}^{(\ell)}
+        &=
+        \operatorname{Concat}_{1}
+        \left(
+            \bm{K}_t^{(\ell)},
+            \bm{K}_{t+1}^{(\ell,\mathrm{new})}
+        \right),\\
+        \bm{V}_{t+1}^{(\ell)}
+        &=
+        \operatorname{Concat}_{1}
+        \left(
+            \bm{V}_t^{(\ell)},
+            \bm{V}_{t+1}^{(\ell,\mathrm{new})}
+        \right).
+    \end{aligned}
+    \label{eq:latent-kvcache-update}
+\end{equation}
+
+
+Operator $\operatorname{Concat}_{1}$ menyatakan konkatenasi
+sepanjang dimensi posisi. Setiap posisi baru
+menambah panjang urutan dalam KV-cache sebanyak satu, sedangkan
+dimensi lainnya tetap.
+
+
+Mekanisme pembaruan tersebut berlaku baik untuk posisi yang berasal
+dari token prompt maupun representasi laten yang diberikan melalui
+argumen \texttt{inputs\_embeds}. Penerapan mekanisme ini dalam
+pemrosesan representasi laten dijelaskan pada
+Subbagian~\ref{subsec:satu-latent-pass}.
+
+
+
+\section{Penalaran Laten}
+\label{sec:penalaran-laten}
+
+Penalaran laten merupakan mekanisme yang memungkinkan model bahasa melakukan pemrosesan berulang menggunakan representasi kontinu tanpa menghasilkan token diskret pada setiap langkah. Mekanisme ini memanfaatkan \textit{hidden state} terakhir untuk membentuk representasi laten melalui fungsi $\Phi_{\mathrm{mode}}$, kemudian memasukkannya kembali ke model sebagai masukan pada langkah berikutnya. Proses tersebut berlangsung secara iteratif hingga memenuhi kriteria penghentian atau mencapai batas maksimum langkah laten. Penelitian ini menggunakan empat metode pembentukan representasi laten, yaitu \texttt{raw}, \texttt{soft}, \texttt{sample}, dan \texttt{moi}.
+
+
+\begin{figure}[H]
+\centering
+\resizebox{0.85\textwidth}{!}{
+\begin{tikzpicture}[
+    >=Stealth,
+    font=\footnotesize,
+    node distance=0.7cm,
+    process/.style={
+        draw, rounded corners=3pt, align=center,
+        minimum width=4.5cm, minimum height=0.8cm,
+        inner sep=4pt
+    },
+    decision/.style={
+        diamond, aspect=2.2, draw, align=center,
+        inner sep=2pt, minimum width=3.4cm
+    },
+    terminal/.style={
+        draw, rounded corners=5pt, align=center,
+        minimum width=4.2cm, minimum height=0.85cm,
+        inner sep=4pt
+    },
+    arrow/.style={->, thick}
+]
+
+% INITIALIZATION
+\node[terminal] (prompt) {Prompt};
+
+\node[process, below=of prompt] (prefill)
+    {\textit{Forward pass} Qwen3};
+
+\node[process, below=of prefill] (initial)
+    {Inisialisasi\\
+     $\bm h_0,\ \mathrm{KV}^{(0)}$};
+
+\draw[arrow] (prompt) -- (prefill);
+\draw[arrow] (prefill) -- (initial);
+
+% LATENT PROCESS
+\node[process, below=of initial] (formation)
+    {Pembentukan representasi laten\\
+     $\bm z_k=\Phi_{\mathrm{mode}}(\bm h_{k-1})$};
+
+\node[process, below=of formation] (input)
+    {Masukan kontinu\\
+     \texttt{inputs\_embeds}};
+
+\node[process, below=of input] (forward)
+    {\textit{Forward pass} Qwen3};
+
+\node[process, below=of forward] (output)
+    {Keluaran langkah ke-$k$\\
+     $\bm h_k,\ \mathrm{KV}^{(k)}$};
+
+\draw[arrow] (initial) -- (formation);
+\draw[arrow] (formation) -- (input);
+\draw[arrow] (input) -- (forward);
+\draw[arrow] (forward) -- (output);
+
+% STOPPING CONDITION
+\node[decision, below=0.9cm of output] (stop)
+    {Kondisi berhenti?\\
+     $s_k>\delta$ atau $k=m_{\max}$};
+
+\draw[arrow] (output) -- (stop);
+
+% CONTINUE
+\node[terminal, below left=1.0cm and 1.5cm of stop] (next)
+    {Lanjut ke langkah berikutnya\\
+     $k\leftarrow k+1$};
+
+\draw[arrow] (stop.south west)
+    -- node[above left, font=\scriptsize] {Tidak}
+    (next.north);
+
+\draw[arrow, rounded corners=5pt]
+    (next.west) -- ++(-1.2,0)
+    |- (formation.west);
+
+% FINISH
+\node[terminal, below right=1.0cm and 1.5cm of stop] (finish)
+    {\textit{Latent pass} selesai\\
+     $\bm Z_i,\ \mathrm{KV}_i$};
+
+\draw[arrow] (stop.south east)
+    -- node[above right, font=\scriptsize] {Ya}
+    (finish.north);
+
+% NEXT STAGE
+\node[process, below=of finish] (generation)
+    {Generasi teks autoregresif};
+
+\draw[arrow] (finish) -- (generation);
+
+\end{tikzpicture}
+}
+\caption{Alur penalaran laten pada satu agen.}
+\label{fig:alur-penalaran-laten}
+\end{figure}
+
+
+\subsection{Satu \textit{Latent Pass}}
+\label{subsec:satu-latent-pass}
+
+Satu \textit{latent pass} merupakan satu iterasi pemrosesan
+representasi laten melalui model Transformer. Representasi laten
+dibentuk berdasarkan \textit{hidden state} dari pemrosesan
+sebelumnya yang kemudian masuk kembali ke model. Mekanisme ini memungkinkan representasi
+laten diproses sebagai posisi baru tanpa melalui tokenisasi dan
+pencarian embedding berdasarkan \textit{token ID}.
+
+Sebelum penalaran laten dilakukan, prompt setiap agen diproses
+melalui tahap \textit{prefill}. Untuk agen pertama, pemrosesan
+dilakukan tanpa cache dari agen sebelumnya, sedangkan agen
+berikutnya menggunakan KV-cache akhir agen sebelumnya. Kedua
+kondisi tersebut dapat dinyatakan secara umum sebagai
+\begin{equation}
+    \left(
+        \bm{h}_{i,0},
+        \mathrm{KV}_i^{(0)}
+    \right)
+    =
+    \operatorname{Prefill}
+    \left(
+        P_i,
+        \mathrm{KV}_{i-1}
+    \right),
+    \qquad i=1,\ldots,N,
+    \label{eq:latent-agent-prefill}
+\end{equation}
+dengan $\mathrm{KV}_0=\varnothing$ untuk agen pertama.
+$\bm{h}_{i,0}$ merupakan \textit{hidden state} pada posisi terakhir
+prompt, sedangkan $\mathrm{KV}_i^{(0)}$ merupakan KV-cache setelah
+tahap \textit{prefill}.
+
+
+Selanjutnya, pada \textit{latent pass} ke-$k$, representasi laten
+dibentuk berdasarkan \textit{hidden state} dari pemrosesan
+sebelumnya, yaitu
+\begin{equation*}
+    \widetilde{\bm{z}}_{i,k}^{\mathrm{mode}}
+    =
+    \Phi_{\mathrm{mode}}
+    \left(
+        \bm{h}_{i,k-1}
+    \right).
+\end{equation*}
+
+
+Representasi tersebut kemudian dinormalisasi menggunakan
+mekanisme pada Persamaan~\eqref{eq:latent-common-normalization}
+untuk memperoleh $\bm{z}_{i,k}^{\mathrm{mode}}$.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{adjustbox}{max width=\textwidth, max height=0.65\textheight}
+    \begin{tikzpicture}[
+        node distance=0.8cm,
+        >=stealth,
+        font=\small,
+        process/.style={
+            rectangle, rounded corners, draw, align=center,
+            minimum width=5.5cm, minimum height=0.85cm
+        },
+        latent/.style={
+            rectangle, rounded corners, draw, align=center,
+            minimum width=5.5cm, minimum height=1.0cm
+        },
+        input/.style={
+            trapezium, trapezium left angle=70,
+            trapezium right angle=110, draw, align=center,
+            minimum width=5.5cm, minimum height=0.9cm
+        },
+        output/.style={
+            rectangle, rounded corners, draw, align=center,
+            minimum width=5.5cm, minimum height=0.9cm
+        },
+        arrow/.style={->, thick}
+    ]
+
+    \node[process] (previous) {
+        Masukan dari pemrosesan sebelumnya\\
+        $\bm{h}_{i,k-1}$ dan $\mathrm{KV}_i^{(k-1)}$
+    };
+
+    \node[latent, below=of previous] (formation) {
+        Pembentukan representasi laten\\
+        $\widetilde{\bm{z}}_{i,k}^{\mathrm{mode}}
+        =\Phi_{\mathrm{mode}}(\bm{h}_{i,k-1})$
+    };
+
+    \node[latent, below=of formation] (normalization) {
+        Normalisasi representasi laten\\
+        $\bm{z}_{i,k}^{\mathrm{mode}}
+        \quad\text{(Persamaan~\ref{eq:latent-common-normalization})}$
+    };
+
+    \node[input, below=of normalization] (inputs) {
+        Masukan model: \texttt{inputs\_embeds}\\
+        $\bm{z}_{i,k}^{\mathrm{mode}}$
+    };
+
+    \node[process, below=of inputs] (forward) {
+        Qwen3-8B: \textit{Forward Pass}\\
+        menggunakan $\mathrm{KV}_i^{(k-1)}$
+    };
+
+    \node[output, below=of forward] (result) {
+        Keluaran satu \textit{latent pass}\\
+        $\bm{h}_{i,k}$ dan $\mathrm{KV}_i^{(k)}$
+    };
+
+    \draw[arrow] (previous) -- (formation);
+    \draw[arrow] (formation) -- (normalization);
+    \draw[arrow] (normalization) -- (inputs);
+    \draw[arrow] (inputs) -- (forward);
+    \draw[arrow] (forward) -- (result);
+
+    \end{tikzpicture}
+    \end{adjustbox}
+    \caption{Alur satu \textit{latent pass} pada Qwen3-8B.}
+    \label{fig:latent-pass-flow}
+\end{figure}
+
+Representasi laten yang telah dinormalisasi selanjutnya diproses
+oleh Qwen3-8B melalui \texttt{inputs\_embeds} bersama KV-cache
+sebelumnya. Mekanisme pemrosesan mengikuti alur
+\textit{decoder} pada Subbagian~\ref{subsec:m-decoder}, dengan
+struktur perhatian GQA pada Subbagian~\ref{subsec:m-gqa}.
+Secara matematis, proses tersebut menghasilkan
+
+\begin{equation}
+    \left(
+        \bm{h}_{i,k},
+        \mathrm{KV}_i^{(k)}
+    \right)
+    =
+    f_{\theta}
+    \left(
+        \bm{z}_{i,k}^{\mathrm{mode}},
+        \mathrm{KV}_i^{(k-1)}
+    \right),
+    \qquad k=1,\ldots,m_i,
+    \label{eq:latent-pass-forward}
+\end{equation}
+dengan $f_{\theta}$ menyatakan proses \textit{forward pass}
+model berparameter $\theta$. Pembaruan KV-cache mengikuti
+Persamaan~\eqref{eq:latent-kvcache-update}, sehingga
+setiap \textit{latent pass} menghasilkan $\bm{h}_{i,k}$ dan
+$\mathrm{KV}_i^{(k)}$ sebagai masukan bagi langkah laten berikutnya.
+
+
+Jika proses penalaran laten agen ke-$i$ berhenti setelah $m_i$
+langkah, hasil akhirnya dinyatakan sebagai
+\begin{equation*}
+    \left(
+        \bm{h}_{i,m_i},
+        \mathrm{KV}_i
+    \right)
+    =
+    \left(
+        \bm{h}_{i,m_i},
+        \mathrm{KV}_i^{(m_i)}
+    \right).
+\end{equation*}
+
+
+KV-cache akhir tersebut diteruskan sebagai konteks awal bagi
+agen berikutnya, sedangkan \textit{hidden state} terakhir
+digunakan sesuai kebutuhan tahap pemrosesan selanjutnya.
+
+
+\subsection{Penghentian Langkah Laten}
+\label{subsec:latent-early-stopping}
+
+Jumlah langkah laten dalam satu \textit{latent pass} dibatasi hingga $m_{\max}=10$. Setelah setiap langkah laten, model mengevaluasi kemiripan antara \textit{hidden state} terbaru dan \textit{hidden state} pada langkah sebelumnya menggunakan \textit{cosine similarity}. Untuk langkah ke-$k$, nilai kemiripan tersebut dihitung sebagai
+\begin{equation*}
+    s_k
+    =
+    \frac{
+        \bm{h}_k^\top\bm{h}_{k-1}
+    }{
+        \|\bm{h}_k\|_2
+        \|\bm{h}_{k-1}\|_2
+    }.
+\end{equation*}
+
+Proses penalaran dihentikan ketika nilai kemiripan melebihi ambang batas $\delta=0{,}999$ atau jumlah langkah laten telah mencapai batas maksimum. Kriteria penghentian tersebut dirumuskan sebagai
+\begin{equation*}
+    s_k>\delta
+    \quad\lor\quad
+    k=m_{\max},
+    \qquad
+    \delta=0{,}999,\quad m_{\max}=10.
+\end{equation*}
+
+Jumlah langkah laten aktual yang dijalankan oleh agen ke-$i$ dinyatakan sebagai $m_i$, dengan batas
+\begin{equation*}
+    1\leq m_i\leq m_{\max}.
+\end{equation*}
+
+Nilai $s_k$ yang mendekati satu menunjukkan bahwa dua \textit{hidden state} berturut-turut memiliki arah yang semakin serupa dalam ruang representasi. Kriteria penghentian ini memungkinkan proses penalaran berhenti lebih awal ketika perubahan arah representasi antarlangkah relatif kecil, tanpa harus selalu mencapai batas maksimum sepuluh langkah.
+
+
+\subsection{Kerangka Metode Penalaran Laten}
+\label{subsec:kerangka-metode-laten}
+
+Metode pembentukan penalaran laten menggunakan
+\textit{hidden state} yang sama sebagai sumber informasi.
+Perbedaan antarmetode terletak pada mekanisme pembentukan
+representasi laten awal
+$\widetilde{\bm{z}}_k^{\mathrm{mode}}$. Representasi tersebut
+kemudian dinormalisasi agar memiliki norma yang sama sebelum
+dimasukkan kembali ke model.
+
+Misalkan $\bm{h}_{k-1}\in\mathbb{R}^{d}$ merupakan
+\textit{hidden state} sebelum pembentukan langkah laten ke-$k$,
+dengan $d$ menyatakan dimensi tersembunyi model. Matriks embedding
+masukan dinyatakan sebagai
+$\bm{W}_{\mathrm{in}}\in\mathbb{R}^{V\times d}$, sedangkan
+matriks proyeksi keluaran dinyatakan sebagai
+$\bm{W}_{\mathrm{out}}\in\mathbb{R}^{V\times d}$, dengan $V$
+merupakan ukuran kosakata.
+
+Secara umum, setiap metode menghasilkan representasi laten akhir
+melalui normalisasi berikut:
+\begin{equation}
+    \bm{z}_k^{\mathrm{mode}}
+    =
+    \tau
+    \frac{
+        \widetilde{\bm{z}}_k^{\mathrm{mode}}
+    }{
+        \left\|
+            \widetilde{\bm{z}}_k^{\mathrm{mode}}
+        \right\|_2
+    },
+    \qquad
+    \mathrm{mode}
+    \in
+    \{\texttt{raw},\texttt{soft},\texttt{sample},\texttt{moi}\}.
+    \label{eq:latent-common-normalization}
+\end{equation}
+dengan $\tau>0$ merupakan norma target yang ditetapkan sama untuk
+seluruh metode. Normalisasi ini menyamakan besar norma representasi
+yang diberikan kepada model, sehingga perbedaan antarmetode
+terutama terletak pada arah representasi yang dihasilkan. Norma
+yang digunakan adalah norma Euclidean ($L_2$), yaitu
+\[
+    \left\|
+        \widetilde{\bm{z}}_k^{\mathrm{mode}}
+    \right\|_2
+    =
+    \sqrt{
+        \sum_{j=1}^{d}
+        \left(
+            \widetilde{z}_{k,j}^{\mathrm{mode}}
+        \right)^2
+    },
+\]
+yang mengukur panjang vektor representasi laten sebelum
+normalisasi.
+
+Pembentukan representasi laten awal menggunakan dua mekanisme.
+Metode \texttt{raw} memetakan \textit{hidden state} melalui
+matriks penyelarasan
+$\bm{W}_a\in\mathbb{R}^{d\times d}$, sedangkan metode
+\texttt{soft}, \texttt{sample}, dan \texttt{moi} memanfaatkan
+distribusi probabilitas token untuk membentuk kombinasi berbobot
+dari embedding masukan.
+
+Untuk metode yang menggunakan distribusi token, \textit{logit}
+dan distribusi probabilitas token dihitung melalui
+\begin{align}
+    \bm{\ell}_k
+    &=
+    \bm{W}_{\mathrm{out}}\bm{h}_{k-1},
+    \\
+    \bm{p}_k
+    &=
+    \operatorname{softmax}
+    \left(
+        \frac{\bm{\ell}_k}{T}
+    \right),
+    \label{eq:latent-token-distribution}
+\end{align}
+dengan $T>0$ merupakan temperatur yang mengatur bentuk
+distribusi probabilitas. Vektor
+$\bm{p}_k\in\mathbb{R}^{V}$ memenuhi
+$p_{k,i}\geq 0$ dan
+$\sum_{i=1}^{V}p_{k,i}=1$. Distribusi tersebut menjadi dasar
+pembentukan representasi pada metode \texttt{soft},
+\texttt{sample}, dan \texttt{moi}.
+
+
+Untuk ketiga metode tersebut, representasi laten awal dibentuk
+melalui matriks embedding masukan. Jika
+$\bm{w}_k\in\mathbb{R}^{V}$ menyatakan bobot atas kosakata,
+hubungan tersebut dinyatakan sebagai
+\begin{equation*}
+    \widetilde{\bm{z}}_k^{\mathrm{mode}}
+    =
+    \bm{W}_{\mathrm{in}}^\top\bm{w}_k,
+    \qquad
+    \mathrm{mode}
+    \in
+    \{\texttt{soft},\texttt{sample},\texttt{moi}\}.
+\end{equation*}
+
+
+Ketiga metode tersebut menghasilkan kombinasi berbobot dari
+embedding token. Perbedaannya terletak pada mekanisme perolehan
+$\bm{w}_k$, yang dijelaskan pada bagian masing-masing metode.
+
+Sementara itu, metode \texttt{raw} membentuk representasi laten
+awal melalui pemetaan langsung terhadap \textit{hidden state},
+yaitu
+\begin{equation*}
+    \widetilde{\bm{z}}_k^{\mathrm{raw}}
+    =
+    \bm{W}_a^\top\bm{h}_{k-1},
+\end{equation*}
+dengan $\bm{W}_a$ merupakan matriks penyelarasan yang memetakan
+representasi dari ruang keluaran model menuju ruang embedding
+masukan.
+
+Setelah representasi laten awal diperoleh, seluruh metode
+menerapkan normalisasi pada Persamaan~\eqref{eq:latent-common-normalization}
+untuk menghasilkan representasi yang diberikan kembali kepada
+model. Rincian mekanisme pembentukan representasi laten awal
+pada setiap metode dijelaskan pada bagian berikutnya.
+
+
+\subsection{Metode \texttt{raw}}
+\label{subsec:metode-raw}
+
+Zou dkk. \citep{latentmas} memperkenalkan mekanisme penyelarasan (\textit{alignment}) input-output untuk mengatasi ketidaksesuaian antara ruang representasi \textit{hidden state} dan ruang \textit{embedding} masukan. \textit{Hidden state} dari lapisan terakhir tidak selalu sesuai dengan distribusi representasi yang diharapkan ketika dimasukkan kembali ke lapisan awal model. LatentMAS menggunakan matriks penyelarasan $\bm{W}_a\in\mathbb{R}^{d\times d}$ untuk memetakan \textit{hidden state} menuju ruang embedding masukan.
+
+Matriks penyelarasan ditentukan dengan meminimalkan selisih antara matriks embedding masukan $\bm{W}_{\mathrm{in}}$ dan hasil transformasi matriks keluaran $\bm{W}_{\mathrm{out}}$. Fungsi objektif yang diusulkan dalam paper LatentMAS adalah
+\begin{equation}
+\min_{\bm{W}_a}
+\left\|
+\bm{W}_{\mathrm{out}}\bm{W}_a-\bm{W}_{\mathrm{in}}
+\right\|_F^2.
+\label{eq:raw-alignment-objective}
+\end{equation}
+
+Norma Frobenius kuadrat pada Persamaan~\eqref{eq:raw-alignment-objective} menjumlahkan kuadrat selisih seluruh elemen kedua matriks. Optimasi mencari $\bm{W}_a$ yang menghasilkan proyeksi $\bm{W}_{\mathrm{out}}\bm{W}_a$ sedekat mungkin dengan $\bm{W}_{\mathrm{in}}$.
+
+Untuk memperoleh solusi, fungsi objektif tersebut dapat diperluas menjadi
+\begin{align*}
+J(\bm{W}_a)
+&=
+\left\|
+\bm{W}_{\mathrm{out}}\bm{W}_a-\bm{W}_{\mathrm{in}}
+\right\|_F^2 \\
+&=
+\operatorname{tr}
+\left[
+\left(
+\bm{W}_{\mathrm{out}}\bm{W}_a-\bm{W}_{\mathrm{in}}
+\right)^\top
+\left(
+\bm{W}_{\mathrm{out}}\bm{W}_a-\bm{W}_{\mathrm{in}}
+\right)
+\right] \\
+&=
+\operatorname{tr}
+\left(
+\bm{W}_a^\top
+\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{out}}
+\bm{W}_a
+\right) \\
+&\quad
+-2\operatorname{tr}
+\left(
+\bm{W}_a^\top
+\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{in}}
+\right)
++
+\operatorname{tr}
+\left(
+\bm{W}_{\mathrm{in}}^\top
+\bm{W}_{\mathrm{in}}
+\right).
+\end{align*}
+
+Turunkan fungsi objektif terhadap $\bm{W}_a$ dan samakan gradiennya dengan nol, sehingga diperoleh
+
+\begin{align*}
+\frac{\partial J}{\partial \bm{W}_a}
+&=
+2\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{out}}\bm{W}_a
+-
+2\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{in}} \\
+&= \bm{0}.
+\end{align*}
+
+Persamaan tersebut menghasilkan persamaan normal
+\begin{equation*}
+\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{out}}\bm{W}_a
+=
+\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{in}}.
+\end{equation*}
+
+Apabila $\bm{W}_{\mathrm{out}}^\top\bm{W}_{\mathrm{out}}$ invertibel, solusi minimumnya adalah
+\begin{equation*}
+\bm{W}_a
+=
+\left(
+\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{out}}
+\right)^{-1}
+\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{in}}.
+\end{equation*}
+
+Dalam penelitian ini, solusi diterapkan menggunakan regularisasi ridge untuk meningkatkan stabilitas numerik. Fungsi objektif yang digunakan menjadi
+\begin{equation*}
+J_\lambda(\bm{W}_a)
+=
+\left\|
+\bm{W}_{\mathrm{out}}\bm{W}_a-\bm{W}_{\mathrm{in}}
+\right\|_F^2
++
+\lambda\left\|\bm{W}_a\right\|_F^2,
+\qquad \lambda>0.
+\end{equation*}
+
+Suku regularisasi mencegah solusi bergantung secara berlebihan pada matriks yang sulit diinvers. Dengan menurunkan $J_\lambda(\bm{W}_a)$ terhadap $\bm{W}_a$ dan menyamakan gradiennya dengan nol, diperoleh
+\begin{align*}
+\frac{\partial J_\lambda}{\partial \bm{W}_a}
+&=
+2\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{out}}\bm{W}_a
+-
+2\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{in}}
++
+2\lambda\bm{W}_a \\
+&= \bm{0},
+\end{align*}
+sehingga
+\begin{equation*}
+\left(
+\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{out}}+\lambda\bm{I}
+\right)\bm{W}_a
+=
+\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{in}}.
+\label{eq:raw-ridge-normal-equation}
+\end{equation*}
+
+
+Matriks penyelarasan yang digunakan dalam penelitian ini adalah
+\begin{equation*}
+\boxed{
+\bm{W}_a
+=
+\left(
+\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{out}}+\lambda\bm{I}
+\right)^{-1}
+\bm{W}_{\mathrm{out}}^\top
+\bm{W}_{\mathrm{in}}
+},
+\qquad \lambda=10^{-5}.
+\end{equation*}
+
+Representasi sebelum normalisasi dibentuk dengan memetakan
+\textit{hidden state} dari langkah sebelumnya, yaitu
+\begin{equation*}
+\widetilde{\bm{z}}_k^{\mathrm{raw}}
+=
+\bm{W}_a^\top\bm{h}_{k-1}.
+\end{equation*}
+
+Representasi akhir diperoleh dengan menerapkan Persamaan~\eqref{eq:latent-common-normalization}. Berbeda dari metode \texttt{soft}, \texttt{sample}, dan \texttt{moi}, metode \texttt{raw} memetakan \textit{hidden state} secara langsung menggunakan matriks penyelarasan, tanpa membentuk kombinasi embedding berdasarkan distribusi probabilitas token.
+
+\subsection{Metode \texttt{soft}}
+\label{subsec:metode-soft}
+
+Metode \texttt{soft} menggunakan distribusi probabilitas token
+secara langsung sebagai bobot untuk menggabungkan embedding masukan.
+Distribusi $\bm{p}_k$ dihitung menggunakan
+Persamaan~\eqref{eq:latent-token-distribution}. Bobot kosakata
+pada metode ini ditetapkan sebagai
+\begin{equation*}
+    \bm{w}_k=\bm{p}_k.
+\end{equation*}
+
+
+Representasi sebelum normalisasi kemudian diperoleh melalui
+\begin{equation*}
+    \begin{aligned}
+        \widetilde{\bm{z}}_k^{\mathrm{soft}}
+        &=
+        \bm{W}_{\mathrm{in}}^{\top}\bm{w}_k\\
+        &=
+        \sum_{i=1}^{V}
+        w_{k,i}\bm{W}_{\mathrm{in}}[i],
+    \end{aligned}
+\end{equation*}
+dengan $\bm{W}_{\mathrm{in}}[i]\in\mathbb{R}^{d}$ menyatakan
+embedding masukan untuk token ke-$i$. Karena setiap komponen
+$\bm{w}_k$ tidak negatif dan jumlah seluruh komponennya sama
+dengan satu, representasi tersebut merupakan kombinasi konveks
+dari embedding token dalam kosakata.
+
+
+Representasi akhir metode \texttt{soft}, yaitu
+$\bm{z}_k^{\mathrm{soft}}$, diperoleh dengan menerapkan
+Persamaan~\eqref{eq:latent-common-normalization} pada
+$\widetilde{\bm{z}}_k^{\mathrm{soft}}$. Metode ini mempertahankan
+kontribusi seluruh distribusi probabilitas token, alih-alih
+hanya menggunakan embedding dari satu token terpilih.
+
+
+\subsection{Metode \texttt{sample}}
+\label{subsec:metode-sample}
+
+Metode \texttt{sample} memilih satu token secara acak berdasarkan
+distribusi probabilitas yang dihasilkan model. Misalkan
+$\bm{\ell}_k$ merupakan vektor \textit{logit} pada langkah laten
+ke-$k$. Token terpilih dinyatakan dengan indeks $y_k$ dan diperoleh
+melalui proses \textit{sampling} dari distribusi kategorik:
+\begin{equation*}
+    y_k
+    \sim
+    \operatorname{Cat}(\bm{p}_k),
+\end{equation*}
+dengan $\bm{p}_k$ merupakan distribusi probabilitas token yang
+dihitung menggunakan Persamaan~\eqref{eq:latent-token-distribution}.
+Token dengan probabilitas lebih tinggi memiliki peluang lebih
+besar untuk terpilih, tetapi token dengan probabilitas lebih
+rendah tetap memiliki peluang untuk terpilih.
+
+Indeks token terpilih kemudian direpresentasikan sebagai vektor
+satu-\textit{hot} $\bm{e}_{y_k}\in\mathbb{R}^{V}$. Komponen ke-$i$
+dari vektor tersebut didefinisikan sebagai
+\begin{equation*}
+    e_{k,i}
+    =
+    \mathbb{1}(i=y_k),
+    \qquad i=1,\ldots,V,
+\end{equation*}
+dengan $\mathbb{1}(\cdot)$ merupakan fungsi indikator. Hanya
+komponen yang sesuai dengan token terpilih bernilai satu,
+sedangkan komponen lainnya bernilai nol. Bobot kosakata pada
+metode ini ditetapkan sebagai
+\begin{equation*}
+    \bm{w}_k=\bm{e}_{y_k}.
+\end{equation*}
+
+
+Misalkan $\bm{W}_{\mathrm{in}}\in\mathbb{R}^{V\times d}$
+merupakan matriks embedding masukan, dengan setiap barisnya
+menyatakan embedding satu token. Representasi laten sebelum
+normalisasi diperoleh melalui
+\begin{equation*}
+    \begin{aligned}
+        \widetilde{\bm{z}}_k^{\mathrm{sample}}
+        &=
+        \bm{W}_{\mathrm{in}}^\top\bm{w}_k\\
+        &=
+        \bm{W}_{\mathrm{in}}^\top\bm{e}_{y_k}\\
+        &=
+        \bm{W}_{\mathrm{in}}[y_k]^\top.
+    \end{aligned}
+\end{equation*}
+
+Perkalian matriks dengan vektor satu-\textit{hot} tersebut
+memilih satu baris matriks embedding yang sesuai dengan indeks
+token terpilih. Dalam implementasi, operasi ini dapat dilakukan
+secara langsung melalui pengindeksan matriks menggunakan indeks
+token hasil \textit{sampling}, tanpa membentuk vektor
+satu-\textit{hot} secara eksplisit.
+
+Representasi akhir $\bm{z}_k^{\mathrm{sample}}$ diperoleh dengan
+menerapkan normalisasi pada
+Persamaan~\eqref{eq:latent-common-normalization} terhadap
+$\widetilde{\bm{z}}_k^{\mathrm{sample}}$. Berbeda dari metode
+\texttt{soft} yang menggunakan seluruh distribusi probabilitas
+sebagai bobot, metode \texttt{sample} menggunakan vektor
+satu-\textit{hot} yang diperoleh melalui proses sampling sehingga
+hanya satu embedding token yang berkontribusi dalam pembentukan
+representasi laten.
+
+
+\subsection{Metode \texttt{moi}}
+\label{subsec:metode-moi}
+
+Metode \textit{Mixture of Inputs} (MoI) menggabungkan informasi dari distribusi probabilitas token dan token hasil \textit{sampling} untuk membentuk representasi masukan kontinu. Berbeda dari metode \texttt{soft} yang menggunakan distribusi probabilitas secara langsung dan metode \texttt{sample} yang menggunakan embedding satu token terpilih, MoI membentuk bobot campuran melalui estimasi rerata \textit{posterior} Bayesian. Mekanisme ini memanfaatkan distribusi Dirichlet untuk menggabungkan distribusi prediktif model dengan informasi dari token hasil \textit{sampling} \citep{moi}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=8mm,
+    every node/.style={
+        align=center,
+        font=\small
+    },
+    box/.style={
+        draw,
+        rounded corners,
+        inner sep=5pt,
+        minimum width=4.8cm
+    },
+    arrow/.style={
+        ->,
+        >=stealth
+    }
+]
+
+\node[box] (h) {$h_k$};
+
+\node[box, below=of h] (logits)
+    {$\boldsymbol{\ell}_k = W_{\mathrm{out}}h_k$};
+
+\node[box, below=of logits] (prob)
+    {$p_k=\operatorname{softmax}
+    \left(\boldsymbol{\ell}_k/T\right)$};
+
+\node[box, below=10mm of prob, xshift=-3cm] (entropy)
+    {$\widetilde H_k
+    =
+    -\dfrac{1}{\ln V}
+    \displaystyle\sum_{i=1}^{V}
+    p_{k,i}\ln p_{k,i}$};
+    
+\node[box, below=10mm of prob, xshift=3cm] (sample)
+    {$y_k\sim\operatorname{Cat}(p_k)$};
+
+\node[box, below=10mm of entropy] (alpha)
+    {$\alpha_k=\widetilde H_k p_k$};
+
+\node[box, below=18mm of sample] (obs)
+    {$e_{y_k},\ c_k=\beta+1-\widetilde H_k$};
+
+\node[box, below=5.5cm of prob] (posterior)
+    {$\theta_k\mid y_k
+    \sim
+    \operatorname{Dir}
+    \left(
+    \alpha_k+c_k e_{y_k}
+    \right)$};
+
+\node[box, below=of posterior] (weight)
+    {$w_k=\mathbb{E}
+    \left[\theta_k\mid y_k\right]$};
+
+\node[box, below=of weight] (latent)
+    {$\widetilde z_k^{\mathrm{moi}}
+    =
+    w_k^{\top}W_{\mathrm{in}}$};
+
+\node[box, below=of latent] (norm)
+    {$z_k
+    =
+    \tau
+    \dfrac{
+    \widetilde z_k^{\mathrm{moi}}
+    }{
+    \left\|
+    \widetilde z_k^{\mathrm{moi}}
+    \right\|_2
+    }$};
+
+\draw[arrow] (h) -- (logits);
+\draw[arrow] (logits) -- (prob);
+
+\draw[arrow] (prob) -- (entropy);
+\draw[arrow] (prob) -- (sample);
+
+\draw[arrow] (entropy) -- (alpha);
+\draw[arrow] (sample) -- (obs);
+
+\draw[arrow] (alpha) -- (posterior);
+\draw[arrow] (obs) -- (posterior);
+
+\draw[arrow] (posterior) -- (weight);
+\draw[arrow] (weight) -- (latent);
+\draw[arrow] (latent) -- (norm);
+
+\end{tikzpicture}
+\caption{Alur penalaran laten menggunakan \textit{Mixture of Inputs}.}
+\label{fig:alur-moi}
+\end{figure}
+
+
+Distribusi probabilitas token pada langkah ke-$k$, yaitu $\bm{p}_k$,
+dihitung menggunakan Persamaan~\eqref{eq:latent-token-distribution}.
+Untuk mengukur tingkat ketidakpastian distribusi tersebut, terlebih
+dahulu didefinisikan entropi Shannon sebagai
+\begin{equation*}
+    H(\bm{p}_k)
+    =
+    -\sum_{i=1}^{V}p_{k,i}\ln p_{k,i},
+\end{equation*}
+dengan $V$ menyatakan jumlah token dalam kosakata. Entropi mengukur
+ketidakpastian distribusi probabilitas, di mana nilainya rendah ketika
+probabilitas terkonsentrasi pada beberapa token dan tinggi ketika
+probabilitas tersebar lebih merata. Nilai entropi maksimum tercapai
+ketika seluruh token memiliki probabilitas yang sama, yaitu
+$H_{\max}=\ln V$. Entropi dinormalisasi terhadap nilai
+maksimumnya agar berada pada skala yang sama, terlepas dari jumlah
+kategori dalam distribusi.
+
+\begin{equation*}
+    \widetilde{H}_k
+    =
+    \frac{H(\bm{p}_k)}{\ln V}
+    =
+    -\frac{1}{\ln V}
+    \sum_{i=1}^{V}p_{k,i}\ln p_{k,i},
+    \qquad
+    0\leq \widetilde{H}_k\leq 1.
+\end{equation*}
+
+Batas bawah $\widetilde{H}_k=0$ terjadi ketika seluruh probabilitas
+terkonsentrasi pada satu token, sedangkan batas atas
+$\widetilde{H}_k=1$ terjadi ketika distribusi seragam. 
+$\widetilde{H}_k$ digunakan sebagai ukuran tingkat ketidakpastian
+distribusi prediktif model.
+
+Selanjutnya, MoI membentuk \textit{prior} Dirichlet untuk memodelkan
+vektor bobot campuran $\bm{\theta}_k\in\Delta^{V-1}$, dengan
+$\Delta^{V-1}$ menyatakan simpleks probabilitas berdimensi $V-1$.
+Parameter konsentrasi \textit{prior} ditentukan berdasarkan entropi
+ternormalisasi dan distribusi prediktif \citep{moi}:
+\begin{equation}
+    \bm{\theta}_k
+    \sim
+    \operatorname{Dir}(\bm{\alpha}_k),
+    \qquad
+    \bm{\alpha}_k
+    =
+    \widetilde{H}_k\bm{p}_k.
+    \label{eq:moi-dirichlet-prior}
+\end{equation}
+
+Komponen parameter konsentrasi tersebut memenuhi
+$\alpha_{k,i}=\widetilde{H}_kp_{k,i}$. Jumlah seluruh parameter
+konsentrasi adalah
+\begin{equation}
+    \begin{aligned}
+        \alpha_{k,0}
+        &=
+        \sum_{i=1}^{V}\alpha_{k,i}\\
+        &=
+        \sum_{i=1}^{V}\widetilde{H}_kp_{k,i}\\
+        &=
+        \widetilde{H}_k\sum_{i=1}^{V}p_{k,i}\\
+        &=
+        \widetilde{H}_k,
+    \end{aligned}
+    \label{eq:moi-total-concentration}
+\end{equation}
+karena $\sum_{i=1}^{V}p_{k,i}=1$. Untuk distribusi Dirichlet dengan
+parameter konsentrasi $\bm{\alpha}_k$, rerata setiap komponennya
+diberikan oleh
+\begin{equation*}
+    \mathbb{E}[\theta_{k,i}]
+    =
+    \frac{\alpha_{k,i}}{\alpha_{k,0}}.
+\end{equation*}
+
+Untuk $\widetilde{H}_k>0$, diperoleh
+\begin{equation*}
+    \mathbb{E}[\theta_{k,i}]
+    =
+    \frac{\widetilde{H}_kp_{k,i}}{\widetilde{H}_k}
+    =
+    p_{k,i}.
+\end{equation*}
+
+Hasil ini menunjukkan bahwa $\bm{p}_k$ merupakan rerata atau pusat
+dari \textit{prior} Dirichlet, sedangkan $\widetilde{H}_k$ mengatur
+total konsentrasi atau kekuatan informasi \textit{prior}. Ketika
+entropi meningkat, total konsentrasi \textit{prior} juga meningkat.
+Sebaliknya, ketika entropi menurun menuju nol, total konsentrasi
+\textit{prior} ikut menurun.
+
+Token diskret $y_k$ disampling dari distribusi probabilitas
+\begin{equation*}
+    y_k\sim\operatorname{Cat}(\bm{p}_k),
+\end{equation*}
+dengan $\operatorname{Cat}(\bm{p}_k)$ menyatakan distribusi kategorik
+yang memiliki $V$ kemungkinan token. Token hasil \textit{sampling}
+direpresentasikan menggunakan vektor indikator atau \textit{one-hot
+vector},
+\begin{equation*}
+    \bm{e}_{y_k}
+    =
+    \begin{bmatrix}
+        e_{k,1} & e_{k,2} & \cdots & e_{k,V}
+    \end{bmatrix}^{\top},
+\end{equation*}
+dengan setiap komponennya didefinisikan sebagai
+\begin{equation*}
+    e_{k,i}
+    =
+    \mathbb{1}(i=y_k).
+\end{equation*}
+
+Fungsi indikator $\mathbb{1}(i=y_k)$ bernilai satu apabila indeks token
+ke-$i$ sama dengan token hasil \textit{sampling} dan bernilai nol
+selainnya. Hanya satu komponen $\bm{e}_{y_k}$ yang
+bernilai satu, sehingga
+\begin{equation}
+    \sum_{i=1}^{V}e_{k,i}=1.
+    \label{eq:moi-onehot-sum}
+\end{equation}
+
+Informasi token hasil \textit{sampling} kemudian dimasukkan ke dalam
+parameter konsentrasi melalui \textit{pseudo-count}. Dalam formulasi
+MoI, vektor tambahan tersebut ditentukan sebagai
+\begin{equation}
+    \bm{c}_k
+    =
+    \left(\beta+1-\widetilde{H}_k\right)\bm{e}_{y_k},
+    \label{eq:moi-pseudocount}
+\end{equation}
+dengan $\beta\geq0$ merupakan parameter yang mengatur kontribusi
+tambahan bagi token hasil \textit{sampling}. Jumlah seluruh komponen
+\textit{pseudo-count} dapat diturunkan menggunakan
+Persamaan~\eqref{eq:moi-onehot-sum}:
+\begin{align}
+    \sum_{i=1}^{V}c_{k,i}
+    &=
+    \left(\beta+1-\widetilde{H}_k\right)
+    \sum_{i=1}^{V}e_{k,i}\\
+    &=
+    \beta+1-\widetilde{H}_k.
+    \label{eq:moi-total-pseudocount}
+\end{align}
+
+Persamaan tersebut menunjukkan bahwa kontribusi total
+\textit{pseudo-count} berbanding terbalik dengan entropi. Ketika
+entropi rendah, kontribusi token hasil \textit{sampling} menjadi
+lebih besar. Sebaliknya, ketika entropi tinggi, kontribusi tambahan
+tersebut menjadi lebih kecil. Mekanisme ini
+menyesuaikan keseimbangan antara distribusi prediktif dan token
+terpilih berdasarkan tingkat ketidakpastian model.
+
+Karena distribusi Dirichlet bersifat konjugat terhadap distribusi
+kategorik, penambahan informasi observasi dalam bentuk
+\textit{pseudo-count} mempertahankan bentuk distribusi \textit{posterior}
+sebagai distribusi Dirichlet. Dengan parameterisasi di atas, diperoleh
+\begin{equation*}
+    \bm{\theta}_k\mid y_k
+    \sim
+    \operatorname{Dir}(\bm{\alpha}_k+\bm{c}_k).
+\end{equation*}
+
+Memasukkan Persamaan~\eqref{eq:moi-dirichlet-prior} dan
+Persamaan~\eqref{eq:moi-pseudocount} menghasilkan parameter
+\textit{posterior}
+\begin{equation*}
+    \bm{\alpha}_k+\bm{c}_k
+    =
+    \widetilde{H}_k\bm{p}_k
+    +
+    \left(\beta+1-\widetilde{H}_k\right)\bm{e}_{y_k}.
+\end{equation*}
+
+Distribusi \textit{posterior} dapat dituliskan secara eksplisit sebagai
+\begin{equation*}
+    \boxed{
+        \bm{\theta}_k\mid y_k
+        \sim
+        \operatorname{Dir}
+        \left(
+            \widetilde{H}_k\bm{p}_k
+            +
+            \left(\beta+1-\widetilde{H}_k\right)\bm{e}_{y_k}
+        \right)
+    }.
+\end{equation*}
+
+MoI menggunakan rerata \textit{posterior}. Untuk distribusi Dirichlet
+dengan vektor parameter konsentrasi
+$\bm{\gamma}=(\gamma_1,\ldots,\gamma_V)^\top$, rerata komponennya
+adalah
+\begin{equation*}
+    \mathbb{E}[\theta_i]
+    =
+    \frac{\gamma_i}{\sum_{j=1}^{V}\gamma_j}.
+\end{equation*}
+
+Bobot campuran setiap token ditentukan oleh
+\begin{equation}
+    w_{k,i}
+    =
+    \mathbb{E}[\theta_{k,i}\mid y_k]
+    =
+    \frac{\alpha_{k,i}+c_{k,i}}
+    {\displaystyle\sum_{j=1}^{V}
+    \left(\alpha_{k,j}+c_{k,j}\right)}.
+    \label{eq:moi-posterior-mean-general}
+\end{equation}
+
+Penyebut pada Persamaan~\eqref{eq:moi-posterior-mean-general}
+merupakan jumlah seluruh parameter konsentrasi \textit{posterior}.
+Berdasarkan Persamaan~\eqref{eq:moi-total-concentration} dan
+Persamaan~\eqref{eq:moi-total-pseudocount}, nilainya adalah
+\begin{align*}
+    \sum_{j=1}^{V}
+    \left(\alpha_{k,j}+c_{k,j}\right)
+    &=
+    \sum_{j=1}^{V}\alpha_{k,j}
+    +
+    \sum_{j=1}^{V}c_{k,j}\\
+    &=
+    \widetilde{H}_k
+    +
+    \left(\beta+1-\widetilde{H}_k\right)\\
+    &=
+    \beta+1.
+\end{align*}
+
+Memasukkan parameter \textit{prior}, \textit{pseudo-count}, dan
+penyebut tersebut ke dalam Persamaan~\eqref{eq:moi-posterior-mean-general},
+diperoleh
+\begin{equation*}
+    w_{k,i}
+    =
+    \frac{
+        \widetilde{H}_kp_{k,i}
+        +
+        \left(\beta+1-\widetilde{H}_k\right)e_{k,i}
+    }{
+        \beta+1
+    }.
+\end{equation*}
+
+Dalam bentuk vektor, persamaan utama pembentukan bobot MoI dapat
+ditulis sebagai \citep{moi}
+\begin{equation}
+    \boxed{
+        \bm{w}_k
+        =
+        \mathbb{E}[\bm{\theta}_k\mid y_k]
+        =
+        \frac{
+            \widetilde{H}_k\bm{p}_k
+            +
+            \left(\beta+1-\widetilde{H}_k\right)\bm{e}_{y_k}
+        }{
+            \beta+1
+        }
+    }.
+    \label{eq:moi-weight}
+\end{equation}
+
+Persamaan~\eqref{eq:moi-weight} menunjukkan bahwa bobot MoI
+menggabungkan dua sumber informasi, yaitu distribusi probabilitas
+penuh $\bm{p}_k$ dan vektor \textit{one-hot} $\bm{e}_{y_k}$. Besarnya
+kontribusi masing-masing sumber ditentukan oleh entropi ternormalisasi
+dan parameter $\beta$. Karena kedua sumber tersebut memiliki komponen
+nonnegatif dan jumlah komponen masing-masing sama dengan satu,
+$\bm{w}_k$ juga memiliki komponen nonnegatif dengan jumlah satu.
+ $\bm{w}_k$ merupakan vektor bobot yang dapat digunakan
+untuk membentuk kombinasi konveks dengan embedding token.
+
+Dalam penelitian ini, parameter MoI ditetapkan sebesar $\beta=1$.
+Dengan memasukkan nilai tersebut ke dalam Persamaan~\eqref{eq:moi-weight},
+bobot campuran menjadi
+\begin{equation*}
+    \bm{w}_k
+    =
+    \frac{
+        \widetilde{H}_k\bm{p}_k
+        +
+        \left(2-\widetilde{H}_k\right)\bm{e}_{y_k}
+    }{2}.
+\end{equation*}
+
+Representasi sebelum normalisasi kemudian dibentuk melalui kombinasi
+bobot $\bm{w}_k$ dan embedding masukan:
+\begin{equation*}
+    \begin{aligned}
+        \widetilde{\bm{z}}_k^{\mathrm{moi}}
+        &=
+        \bm{W}_{\mathrm{in}}^\top\bm{w}_k\\
+        &=
+        \sum_{i=1}^{V}w_{k,i}\bm{W}_{\mathrm{in}}[i]^\top.
+    \end{aligned}
+\end{equation*}
+
+Representasi akhir $\bm{z}_k^{\mathrm{moi}}$ diperoleh dengan
+menerapkan Persamaan~\eqref{eq:latent-common-normalization} pada
+$\widetilde{\bm{z}}_k^{\mathrm{moi}}$. Melalui formulasi tersebut,
+MoI mempertahankan informasi distribusional dari model sekaligus
+memberikan kontribusi kepada token hasil \textit{sampling}. Meskipun
+pembentukannya melibatkan token diskret, representasi yang diberikan
+kembali kepada model tetap berupa vektor kontinu.
+
+
+\section{Komunikasi Antar-Agen}
+\label{sec:komunikasi-antar-agen}
+
+Komunikasi antar-agen merupakan mekanisme untuk meneruskan
+informasi dari satu agen ke agen berikutnya dalam sistem multi-agen.
+Pada arsitektur sekuensial, setiap agen menjalankan peran tertentu
+dan menghasilkan keluaran yang digunakan sebagai konteks oleh agen
+berikutnya. Sebagaimana ditunjukkan pada Gambar~\ref{fig:topologi},
+agen-agen bekerja secara berurutan, mulai dari
+\textit{planner}, \textit{critic}, \textit{refiner}, hingga
+\textit{judger}. Setiap agen menerima \textit{prompt} yang
+menentukan instruksi dan tugasnya, serta konteks komunikasi yang
+berasal dari agen-agen sebelumnya.
+
+Rantai komunikasi tersebut dinyatakan sebagai
+\begin{equation*}
+    A_1
+    \longrightarrow
+    A_2
+    \longrightarrow
+    A_3
+    \longrightarrow
+    A_4,
+\end{equation*}
+dengan
+\begin{equation*}
+    A_1=\text{Planner},\quad
+    A_2=\text{Critic},\quad
+    A_3=\text{Refiner},\quad
+    A_4=\text{Judger}.
+\end{equation*}
+
+Misalkan $P_i$ menyatakan \textit{prompt} untuk agen ke-$i$,
+sedangkan $C_i^{(c)}$ menyatakan konteks komunikasi yang diterima
+agen tersebut melalui medium $c$. Medium komunikasi yang digunakan
+dalam penelitian ini adalah teks dan \textit{KV-cache}, yang
+masing-masing dinyatakan dengan
+$c\in\{\texttt{text},\texttt{kv}\}$. Secara umum, keluaran
+komunikasi agen ke-$i$ dinyatakan sebagai
+\begin{equation}
+    O_i^{(c)}
+    =
+    A_i\left(P_i,C_i^{(c)}\right),
+    \label{eq:agent-communication}
+\end{equation}
+dengan $A_i$ merupakan notasi konseptual untuk proses pemrosesan
+oleh agen ke-$i$, bukan penamaan fungsi implementasi tertentu.
+Keluaran $O_i^{(c)}$ merupakan informasi yang diteruskan kepada
+agen berikutnya sesuai dengan medium komunikasi yang digunakan.
+Untuk agen pertama, tidak terdapat konteks dari agen sebelumnya,
+sehingga berlaku
+\begin{equation}
+    C_1^{(c)}=\varnothing,
+    \qquad
+    c\in\{\texttt{text},\texttt{kv}\}.
+    \label{eq:agent-initial-context}
+\end{equation}
+
+
+Salah satu bentuk komunikasi yang umum digunakan dalam sistem
+multi-agen adalah komunikasi berbasis teks. Pada pendekatan ini,
+keluaran agen berupa teks yang diteruskan sebagai konteks bagi
+agen berikutnya. Misalkan $S_i$ menyatakan teks keluaran agen
+ke-$i$, sehingga keluaran komunikasi pada medium teks adalah
+\begin{equation*}
+    O_i^{(\text{text})}=S_i.
+\end{equation*}
+
+\begin{figure}[ht]
+    \centering
+    \begin{adjustbox}{max width=\textwidth}
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\small,
+        prompt/.style={
+            draw=#1!45,
+            fill=#1!12,
+            rounded corners=3mm,
+            minimum width=3.2cm,
+            minimum height=1.0cm,
+            align=center,
+            text width=2.9cm
+        },
+        agent/.style={
+            draw=#1!55,
+            fill=#1!18,
+            rounded corners=3mm,
+            minimum width=2.5cm,
+            minimum height=1.4cm,
+            align=center,
+            font=\bfseries
+        },
+        output/.style={
+            draw=#1!45,
+            fill=#1!10,
+            rounded corners=3mm,
+            minimum width=3.0cm,
+            minimum height=1.0cm,
+            align=center
+        },
+        context/.style={
+            draw=#1!55,
+            fill=#1!8,
+            rounded corners=2mm,
+            minimum width=3.0cm,
+            minimum height=0.8cm,
+            align=center,
+            inner sep=5pt
+        },
+        flow/.style={
+            ->,
+            thick,
+            draw=black!75
+        }
+    ]
+
+    % Judul
+    \node[
+        draw=blue!25,
+        fill=blue!8,
+        rounded corners=3mm,
+        minimum width=4.5cm,
+        minimum height=0.55cm,
+        font=\bfseries
+    ] at (7.5,5.0) {Komunikasi Berbasis Teks};
+
+    % Prompt setiap agen
+    \node[prompt=blue] (p1) at (0,3.6) {
+        \textbf{Prompt} $(P_1)$
+    };
+    \node[prompt=violet] (p2) at (5,3.6) {
+        \textbf{Prompt} $(P_2)$
+    };
+    \node[prompt=orange] (p3) at (10,3.6) {
+        \textbf{Prompt} $(P_3)$
+    };
+    \node[prompt=green] (p4) at (15,3.6) {
+        \textbf{Prompt} $(P_4)$
+    };
+
+    % Konteks komunikasi
+    \node[context=blue] (c1) at (0,1.8) {
+        \textbf{Konteks} $(C_1^{(\text{text})})$\\
+        $=\varnothing$
+    };
+    \node[context=violet] (c2) at (5,1.8) {
+        \textbf{Konteks} $(C_2^{(\text{text})})$\\
+        $=S_1$
+    };
+    \node[context=orange] (c3) at (10,1.8) {
+        \textbf{Konteks} $(C_3^{(\text{text})})$\\
+        $=S_1\Vert S_2$
+    };
+    \node[context=green] (c4) at (15,1.8) {
+        \textbf{Konteks} $(C_4^{(\text{text})})$\\
+        $=S_1\Vert S_2\Vert S_3$
+    };
+
+    % Agen
+    \node[agent=blue] (a1) at (0,-0.4) {
+        Planner
+    };
+    \node[agent=violet] (a2) at (5,-0.4) {
+        Critic
+    };
+    \node[agent=orange] (a3) at (10,-0.4) {
+        Refiner
+    };
+    \node[agent=green] (a4) at (15,-0.4) {
+        Judger
+    };
+
+    % Output setiap agen
+    \node[output=blue] (s1) at (0,-2.8) {
+        \textbf{Output} $(S_1)$\\[3pt]
+        \rule{2.4cm}{0.4pt}\\[3pt]
+        \rule{1.4cm}{0.4pt}\\[3pt]
+    };
+    \node[output=violet] (s2) at (5,-2.8) {
+        \textbf{Output} $(S_2)$\\[3pt]
+        \rule{2.4cm}{0.4pt}\\[3pt]
+        \rule{1.4cm}{0.4pt}\\[3pt]
+    };
+    \node[output=orange] (s3) at (10,-2.8) {
+        \textbf{Output} $(S_3)$\\[3pt]
+        \rule{2.4cm}{0.4pt}\\[3pt]
+        \rule{1.4cm}{0.4pt}\\[3pt]
+    };
+    \node[output=green] (s4) at (15,-2.8) {
+        \textbf{Output} $(S_4)$\\[3pt]
+        \rule{2.4cm}{0.4pt}\\[3pt]
+        \rule{1.4cm}{0.4pt}\\[3pt]
+    };
+
+    % Prompt dan konteks sebagai masukan agen
+    \draw[flow] (p1.south) -- (c1.north);
+    \draw[flow] (p2.south) -- (c2.north);
+    \draw[flow] (p3.south) -- (c3.north);
+    \draw[flow] (p4.south) -- (c4.north);
+
+    \draw[flow] (c1.south) -- (a1.north);
+    \draw[flow] (c2.south) -- (a2.north);
+    \draw[flow] (c3.south) -- (a3.north);
+    \draw[flow] (c4.south) -- (a4.north);
+
+    % Keluaran agen
+    \draw[flow] (a1.south) -- (s1.north);
+    \draw[flow] (a2.south) -- (s2.north);
+    \draw[flow] (a3.south) -- (s3.north);
+    \draw[flow] (a4.south) -- (s4.north);
+
+    \draw[flow] (s1.east) -- (c2.west);
+    \draw[flow] (s2.east) -- (c3.west);
+    \draw[flow] (s3.east) -- (c4.west);
+
+    \node[
+        font=\small\itshape
+    ] at (15,-3.7) {Keluaran akhir};
+
+    \end{tikzpicture}
+    \end{adjustbox}
+    \caption{Ilustrasi komunikasi berbasis teks pada arsitektur multi-agen sekuensial.}
+    \label{fig:komunikasi-teks}
+\end{figure}
+
+
+Agen pertama menghasilkan teks berdasarkan \textit{prompt}-nya
+tanpa menerima konteks komunikasi dari agen sebelumnya. Berdasarkan
+Persamaan~\eqref{eq:agent-initial-context} dan
+\eqref{eq:agent-communication}, keluarannya dinyatakan sebagai
+\begin{equation*}
+    S_1=A_1(P_1,\varnothing).
+\end{equation*}
+
+Untuk agen ke-$i$, dengan $i>1$, konteks komunikasi dibentuk dari
+gabungan teks keluaran seluruh agen sebelumnya. Karena panjang
+konteks yang dapat diproses model terbatas, gabungan tersebut
+dipangkas hingga panjang maksimum $L$, yaitu
+\begin{equation*}
+    C_i^{(\text{text})}
+    =
+    \operatorname{trunc}_{L}
+    \left(
+        S_1\Vert\cdots\Vert S_{i-1}
+    \right),
+    \qquad i>1,
+\end{equation*}
+dengan $\Vert$ menyatakan konkatenasi teks dan
+$\operatorname{trunc}_{L}$ menyatakan pemangkasan konteks hingga
+panjang maksimum $L$. Pada penelitian ini, panjang maksimum
+konteks ditetapkan sebesar
+\begin{equation*}
+    L=8000.
+\end{equation*}
+
+
+Selanjutnya, agen ke-$i$ menghasilkan teks keluaran berdasarkan
+\textit{prompt} dan konteks tekstual yang diterimanya,
+\begin{equation*}
+    S_i
+    =
+    A_i\left(P_i,C_i^{(\text{text})}\right),
+    \qquad i>1.
+\end{equation*}
+
+Melalui mekanisme tersebut, setiap agen menerima teks keluaran
+seluruh agen sebelumnya sebagai konteks. Informasi internal model
+yang terbentuk selama pemrosesan tidak diwariskan secara langsung.
+Agen berikutnya memproses kembali teks tersebut sebagai bagian
+dari masukannya dan membentuk representasi internalnya sendiri.
+
+Penelitian ini juga mengkaji komunikasi antar-agen melalui
+representasi laten dengan meneruskan \textit{KV-cache} sebagai
+pengganti keluaran teks. Berbeda dari komunikasi berbasis teks,
+yang meneruskan hasil generasi dalam bentuk teks, komunikasi
+berbasis \textit{KV-cache} meneruskan representasi internal model
+yang terbentuk selama pemrosesan \textit{prompt} dan
+\textit{latent pass}.
+
+
+\subsection{Komunikasi Laten melalui \textit{KV-cache}}
+\label{subsec:komunikasi-kv}
+
+Pada medium \texttt{kv}, komunikasi antar-agen berlangsung
+melalui pewarisan \textit{KV-cache} yang dihasilkan selama
+pemrosesan prompt dan \textit{latent pass}. Berbeda dari
+komunikasi berbasis teks, informasi diteruskan dalam bentuk
+representasi internal model berupa \textit{key} dan
+\textit{value} pada setiap lapisan Transformer.
+
+Mengacu pada kerangka umum komunikasi agen pada
+Persamaan~\eqref{eq:agent-communication}, keluaran komunikasi
+agen ke-$i$ pada medium \texttt{kv} dinyatakan sebagai
+\begin{equation*}
+    O_i^{(\text{kv})}=\mathrm{KV}_i.
+\end{equation*}
+
+Konteks yang diterima agen berikutnya adalah
+\begin{equation*}
+    C_i^{(\text{kv})}=\mathrm{KV}_{i-1},
+    \qquad
+    i=1,\ldots,N,
+\end{equation*}
+dengan $\mathrm{KV}_0=\varnothing$ untuk agen pertama.
+
+Secara umum, rangkaian komunikasi melalui medium \texttt{kv}
+dapat dinyatakan sebagai
+\begin{equation*}
+    \mathrm{KV}_i
+    =
+    A_i\left(P_i,\mathrm{KV}_{i-1}\right),
+    \qquad
+    i=1,\ldots,N,
+\end{equation*}
+dengan $A_i$ menyatakan keseluruhan proses pemrosesan prompt
+dan penalaran laten oleh agen ke-$i$. Mekanisme pertumbuhan
+dan pewarisan cache dalam proses tersebut dijelaskan pada
+Subbagian~\ref{subsec:pertumbuhan-pewarisan-kvcache}.
+
+Alur komunikasi laten melalui \textit{KV-cache} pada empat
+agen ditunjukkan pada Gambar~\ref{fig:kv-agent-transfer}.
+Setiap agen menerima KV-cache dari agen sebelumnya, kemudian
+meneruskan KV-cache yang telah diperbarui kepada agen berikutnya.
+
+\begin{figure}[ht]
+    \centering
+    \begin{adjustbox}{max width=\textwidth}
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\small,
+        agent/.style={
+            draw=#1!55,
+            fill=#1!18,
+            rounded corners=3mm,
+            align=center,
+            minimum width=2.5cm,
+            minimum height=1.1cm,
+            font=\bfseries
+        },
+        cache/.style={
+            draw=#1!45,
+            fill=#1!10,
+            rounded corners=3mm,
+            align=center,
+            minimum width=4.2cm,
+            minimum height=1.1cm
+        },
+        prompt/.style={
+            draw=black!35,
+            fill=black!5,
+            rounded corners=2mm,
+            align=center,
+            minimum width=1.5cm,
+            minimum height=0.8cm
+        },
+        flow/.style={
+            ->,
+            thick,
+            draw=black!75
+        }
+    ]
+
+    % Agen pertama: Planner
+    \node[prompt] (p1) at (-3.3,0) {$P_1$};
+    \node[agent=blue] (a1) at (0,0) {
+        Agen $A_1$\\
+        Planner
+    };
+    \node[cache=blue] (kv1) at (6,0) {
+        $\mathrm{KV}_1$\\
+        Hasil \textit{latent reasoning}
+    };
+
+    \draw[flow] (p1.east) -- (a1.west);
+    \draw[flow] (a1.east) --
+        node[above] {\scriptsize \textit{Latent reasoning}}
+        (kv1.west);
+
+    % Agen kedua: Critic
+    \node[prompt] (p2) at (-3.3,-2.5) {$P_2$};
+    \node[agent=violet] (a2) at (0,-2.5) {
+        Agen $A_2$\\
+        Critic
+    };
+    \node[cache=violet] (kv2) at (6,-2.5) {
+        $\mathrm{KV}_2$\\
+        Hasil \textit{latent reasoning}
+    };
+
+    \draw[flow] (p2.east) -- (a2.west);
+    \draw[flow] (kv1.south west) --
+        node[left, align=right, pos=0.5]
+        {\scriptsize $\mathrm{KV}_1$\\
+         \scriptsize \textit{Past KV states}}
+        (a2.north east);
+    \draw[flow] (a2.east) --
+        node[above] {\scriptsize \textit{Latent reasoning}}
+        (kv2.west);
+
+    % Agen ketiga: Refiner
+    \node[prompt] (p3) at (-3.3,-5) {$P_3$};
+    \node[agent=orange] (a3) at (0,-5) {
+        Agen $A_3$\\
+        Refiner
+    };
+    \node[cache=orange] (kv3) at (6,-5) {
+        $\mathrm{KV}_3$\\
+        Hasil \textit{latent reasoning}
+    };
+
+    \draw[flow] (p3.east) -- (a3.west);
+    \draw[flow] (kv2.south west) --
+        node[left, align=right, pos=0.5]
+        {\scriptsize $\mathrm{KV}_2$\\
+         \scriptsize \textit{Past KV states}}
+        (a3.north east);
+    \draw[flow] (a3.east) --
+        node[above] {\scriptsize \textit{Latent reasoning}}
+        (kv3.west);
+
+    % Agen keempat: Judger
+    \node[prompt] (p4) at (-3.3,-7.5) {$P_4$};
+    \node[agent=teal] (a4) at (0,-7.5) {
+        Agen $A_4$\\
+        Judger
+    };
+    \node[cache=teal] (kv4) at (6,-7.5) {
+        $\mathrm{KV}_4$\\
+        Konteks akhir
+    };
+    \node[cache=green] (out) at (6,-9.5) {
+        \textbf{Keluaran teks}\\
+        Jawaban akhir
+    };
+
+    \draw[flow] (p4.east) -- (a4.west);
+    \draw[flow] (kv3.south west) --
+        node[left, align=right, pos=0.5]
+        {\scriptsize $\mathrm{KV}_3$\\
+         \scriptsize \textit{Past KV states}}
+        (a4.north east);
+    \draw[flow] (a4.east) --
+        node[above] {\scriptsize Generasi teks}
+        (kv4.west);
+    \draw[flow] (kv4.south) -- (out.north);
+
+    \end{tikzpicture}
+    \end{adjustbox}
+    \caption{Alur komunikasi laten melalui \textit{KV-cache}
+    pada arsitektur multi-agen sekuensial.}
+    \label{fig:kv-agent-transfer}
+\end{figure}
+
+\subsection{Pertumbuhan dan Pewarisan KV-cache antar-Agen}
+\label{subsec:pertumbuhan-pewarisan-kvcache}
+
+Pada arsitektur komunikasi laten, KV-cache akhir suatu agen
+diteruskan kepada agen berikutnya sebagai konteks awal
+pemrosesan. Agen penerima tidak membentuk KV-cache dari
+awal, tetapi melanjutkan cache yang telah dihasilkan oleh
+agen sebelumnya. Selama pemrosesan, cache tersebut
+diperbarui melalui penambahan representasi \textit{key}
+dan \textit{value} dari token prompt serta representasi
+laten yang dihasilkan pada setiap \textit{latent pass}.
+Mekanisme ini menyebabkan KV-cache mengalami pertumbuhan
+di dalam setiap agen dan terakumulasi sepanjang rangkaian
+agen.
+
+Untuk menjelaskan pertumbuhan tersebut, misalkan
+$\bm{K}_{i-1}^{(\ell)}$ dan $\bm{V}_{i-1}^{(\ell)}$
+masing-masing menyatakan tensor \textit{key} dan
+\textit{value} akhir agen ke-$(i-1)$ pada lapisan
+ke-$\ell$. Kedua tensor tersebut menjadi KV-cache awal
+bagi agen ke-$i$. Berdasarkan bentuk tensor pada
+Persamaan~\eqref{eq:gqa-kv-cache-shape}, apabila panjang
+KV-cache yang diwariskan adalah $t_{i-1}$, bentuk kedua
+tensor tersebut dinyatakan sebagai
+\begin{equation*}
+    \bm{K}_{i-1}^{(\ell)},
+    \bm{V}_{i-1}^{(\ell)}
+    \in
+    \mathbb{R}^{t_{i-1}\times H_{kv}\times d_k}.
+\end{equation*}
+
+
+Dimensi pertama menyatakan jumlah posisi yang telah
+tersimpan, sedangkan $H_{kv}$ dan $d_k$ masing-masing
+menyatakan jumlah \textit{key-value heads} dan dimensi
+setiap \textit{head}.
+
+Pada tahap \textit{prefill}~\eqref{eq:latent-agent-prefill}, agen ke-$i$ memproses seluruh
+token pada prompt $P_i$. Misalkan $n_i$ menyatakan jumlah
+token prompt tersebut, sedangkan
+$\Delta\bm{K}_{i,\mathrm{prompt}}^{(\ell)}$ dan
+$\Delta\bm{V}_{i,\mathrm{prompt}}^{(\ell)}$ masing-masing
+menyatakan representasi \textit{key} dan \textit{value}
+yang dihasilkan dari pemrosesan prompt. Karena setiap
+token menghasilkan satu posisi pada KV-cache, bentuk
+tensor representasi baru tersebut adalah
+\begin{equation*}
+    \Delta\bm{K}_{i,\mathrm{prompt}}^{(\ell)},
+    \Delta\bm{V}_{i,\mathrm{prompt}}^{(\ell)}
+    \in
+    \mathbb{R}^{n_i\times H_{kv}\times d_k}.
+\end{equation*}
+
+
+Representasi baru kemudian ditambahkan pada KV-cache
+yang diwariskan melalui konkatenasi sepanjang dimensi
+posisi. KV-cache setelah tahap \textit{prefill} dinyatakan
+sebagai
+\begin{equation*}
+    \begin{aligned}
+        \bm{K}_{i,0}^{(\ell)}
+        &=
+        \operatorname{Concat}_{1}
+        \left(
+            \bm{K}_{i-1}^{(\ell)},
+            \Delta\bm{K}_{i,\mathrm{prompt}}^{(\ell)}
+        \right),\\
+        \bm{V}_{i,0}^{(\ell)}
+        &=
+        \operatorname{Concat}_{1}
+        \left(
+            \bm{V}_{i-1}^{(\ell)},
+            \Delta\bm{V}_{i,\mathrm{prompt}}^{(\ell)}
+        \right).
+    \end{aligned}
+\end{equation*}
+
+
+Hasil konkatenasi memiliki bentuk
+\begin{equation*}
+    \bm{K}_{i,0}^{(\ell)},
+    \bm{V}_{i,0}^{(\ell)}
+    \in
+    \mathbb{R}^{(t_{i-1}+n_i)\times H_{kv}\times d_k}.
+\end{equation*}
+
+
+Indeks $0$ menunjukkan kondisi KV-cache setelah
+\textit{prefill} selesai dan sebelum penalaran laten
+dimulai. Penambahan token prompt hanya memperpanjang
+dimensi posisi dari $t_{i-1}$ menjadi $t_{i-1}+n_i$,
+sedangkan dimensi lainnya tetap.
+
+Setelah \textit{prefill}, agen menjalankan penalaran laten
+melalui $m_i$ \textit{latent pass}. Pada setiap langkah,
+representasi laten dibentuk berdasarkan \textit{hidden
+state} dari langkah sebelumnya, kemudian diproses oleh
+model bersama KV-cache yang telah terbentuk. Proses
+tersebut mengikuti Persamaan~\eqref{eq:latent-pass-forward}.
+Setiap \textit{latent pass} menghasilkan satu representasi
+\textit{key} dan satu representasi \textit{value} baru
+pada setiap lapisan Transformer. Misalkan keduanya
+dinyatakan sebagai
+
+$\bm{K}_{i,k}^{(\ell,\mathrm{new})}$ dan
+$\bm{V}_{i,k}^{(\ell,\mathrm{new})}$ untuk
+\textit{latent pass} ke-$k$. Bentuk masing-masing
+representasi baru adalah
+\begin{equation*}
+    \bm{K}_{i,k}^{(\ell,\mathrm{new})},
+    \bm{V}_{i,k}^{(\ell,\mathrm{new})}
+    \in
+    \mathbb{R}^{1\times H_{kv}\times d_k}.
+\end{equation*}
+
+
+Representasi tersebut ditambahkan pada KV-cache dari
+langkah sebelumnya menggunakan mekanisme pembaruan
+pada Persamaan~\eqref{eq:latent-kvcache-update}, yaitu
+\begin{equation*}
+    \begin{aligned}
+        \bm{K}_{i,k}^{(\ell)}
+        &=
+        \operatorname{Concat}_{1}
+        \left(
+            \bm{K}_{i,k-1}^{(\ell)},
+            \bm{K}_{i,k}^{(\ell,\mathrm{new})}
+        \right),\\
+        \bm{V}_{i,k}^{(\ell)}
+        &=
+        \operatorname{Concat}_{1}
+        \left(
+            \bm{V}_{i,k-1}^{(\ell)},
+            \bm{V}_{i,k}^{(\ell,\mathrm{new})}
+        \right),
+        \qquad k=1,\ldots,m_i.
+    \end{aligned}
+\end{equation*}
+
+
+Apabila panjang KV-cache sebelum langkah ke-$k$ adalah
+$t_{i,k-1}$, hasil konkatenasi memiliki bentuk
+\begin{equation*}
+    \bm{K}_{i,k}^{(\ell)},
+    \bm{V}_{i,k}^{(\ell)}
+    \in
+    \mathbb{R}^{(t_{i,k-1}+1)\times H_{kv}\times d_k}.
+\end{equation*}
+
+
+Setiap \textit{latent pass} menambahkan satu posisi
+pada dimensi pertama, sementara seluruh posisi
+sebelumnya tetap tersimpan. Proses tersebut berlangsung
+secara berurutan, sehingga KV-cache pada langkah ke-$k$
+menjadi masukan bagi langkah ke-$(k+1)$.
+
+Pertumbuhan dimensi posisi selama penalaran laten dapat
+dinyatakan melalui $t_{i,k}$, yaitu panjang KV-cache
+agen ke-$i$ setelah tahap \textit{prefill} dan $k$
+\textit{latent pass}. Pada kondisi awal, panjang cache
+sama dengan panjang setelah \textit{prefill}, yaitu
+$t_{i,0}=t_{i-1}+n_i$. Setiap langkah laten menambahkan
+satu posisi, sehingga berlaku
+
+\begin{equation*}
+    t_{i,k}
+    =
+    t_{i,0}+k
+    =
+    t_{i-1}+n_i+k,
+    \qquad k=0,\ldots,m_i.
+\end{equation*}
+
+
+Persamaan tersebut memperlihatkan bahwa panjang cache
+pada setiap tahap ditentukan oleh panjang cache yang
+diwariskan, jumlah token prompt, dan jumlah
+\textit{latent pass} yang telah dijalankan.
+
+Untuk melihat pertumbuhan KV-cache secara keseluruhan,
+misalkan $\Delta\bm{K}_{i,\mathrm{latent}}^{(\ell)}$
+dan $\Delta\bm{V}_{i,\mathrm{latent}}^{(\ell)}$
+menyatakan gabungan seluruh representasi
+\textit{key} dan \textit{value} yang dihasilkan selama
+$m_i$ \textit{latent pass}. Karena setiap langkah
+menghasilkan satu posisi laten, bentuk kedua tensor
+tersebut adalah
+\begin{equation*}
+    \Delta\bm{K}_{i,\mathrm{latent}}^{(\ell)},
+    \Delta\bm{V}_{i,\mathrm{latent}}^{(\ell)}
+    \in
+    \mathbb{R}^{m_i\times H_{kv}\times d_k}.
+\end{equation*}
+
+
+KV-cache akhir agen ke-$i$ merupakan hasil penambahan
+representasi prompt dan seluruh representasi laten pada
+cache yang diwariskan. Hubungan tersebut dinyatakan
+sebagai
+\begin{equation}
+    \begin{aligned}
+        \bm{K}_{i}^{(\ell)}
+        &=
+        \operatorname{Concat}_{1}
+        \left(
+            \bm{K}_{i-1}^{(\ell)},
+            \Delta\bm{K}_{i,\mathrm{prompt}}^{(\ell)},
+            \Delta\bm{K}_{i,\mathrm{latent}}^{(\ell)}
+        \right),\\
+        \bm{V}_{i}^{(\ell)}
+        &=
+        \operatorname{Concat}_{1}
+        \left(
+            \bm{V}_{i-1}^{(\ell)},
+            \Delta\bm{V}_{i,\mathrm{prompt}}^{(\ell)},
+            \Delta\bm{V}_{i,\mathrm{latent}}^{(\ell)}
+        \right),
+        \qquad i=1,\ldots,N.
+    \end{aligned}
+    \label{eq:kv-cache-inheritance}
+\end{equation}
+
+
+Bentuk tensor KV-cache akhir tersebut adalah
+\begin{equation*}
+    \bm{K}_{i}^{(\ell)},\bm{V}_{i}^{(\ell)}
+    \in
+    \mathbb{R}^{(t_{i-1}+n_i+m_i)\times H_{kv}\times d_k}.
+\end{equation*}
+
+
+Persamaan~\eqref{eq:kv-cache-inheritance} memperlihatkan
+bahwa dimensi posisi bertambah melalui dua sumber
+representasi baru, yaitu $n_i$ posisi dari pemrosesan
+prompt dan $m_i$ posisi dari penalaran laten. Sementara
+itu, seluruh posisi dari KV-cache agen sebelumnya tetap
+dipertahankan. Untuk agen pertama, tidak terdapat cache
+yang diwariskan, sehingga
+$\bm{K}_{0}^{(\ell)}$ dan $\bm{V}_{0}^{(\ell)}$
+merupakan tensor kosong.
+
+Misalkan $t_i$ menyatakan panjang dimensi posisi
+KV-cache akhir agen ke-$i$. Berdasarkan bentuk tensor
+pada Persamaan~\eqref{eq:kv-cache-inheritance},
+panjang tersebut merupakan penjumlahan panjang cache
+warisan dan seluruh posisi baru yang dihasilkan oleh
+agen ke-$i$. Hubungan pertumbuhan antar-agen dapat
+dituliskan sebagai
+\begin{equation}
+    t_i=t_{i-1}+n_i+m_i,
+    \qquad i=1,\ldots,N,
+    \label{eq:kv-cache-growth}
+\end{equation}
+dengan $t_0=0$ karena agen pertama tidak menerima
+KV-cache dari agen sebelumnya.
+
+Persamaan~\eqref{eq:kv-cache-growth} menunjukkan bahwa
+panjang KV-cache akhir suatu agen menjadi panjang awal
+bagi agen berikutnya. Setiap agen mempertahankan seluruh
+posisi yang telah diwariskan, kemudian menambahkan
+posisi dari pemrosesan prompt dan penalaran latennya.
+Akumulasi pertumbuhan tersebut menghasilkan panjang
+KV-cache setelah seluruh $N$ agen selesai diproses,
+yaitu
+\begin{equation*}
+    t_N
+    =
+    \sum_{i=1}^{N}(n_i+m_i).
+\end{equation*}
+
+
+Panjang tersebut mencakup seluruh posisi yang dihasilkan
+dari pemrosesan prompt dan \textit{latent pass} pada
+setiap agen, dengan dimensi $H_{kv}$ dan $d_k$ tetap
+dipertahankan pada seluruh lapisan Transformer.
+
+
+
+\section{Rancangan Eksperimen dan Analisis}
+\label{sec:rancangan-eksperimen-analisis}
+
+Penelitian ini membandingkan komunikasi antar-agen berbasis teks dan \textit{KV-cache}, serta mengevaluasi pengaruh penggunaan berbagai formulasi penalaran laten terhadap kinerja \textit{Multi-Agent System}. Evaluasi kinerja dilakukan menggunakan tiga \textit{benchmark}, yaitu GSM8K, ARC-Challenge, dan HumanEval+, dengan mengukur akurasi, \textit{format rate}, jumlah token yang diproses, dan waktu inferensi. Selain itu, penelitian ini mengukur posisi geometris representasi laten relatif terhadap ruang \textit{embedding} token untuk mengamati karakteristik setiap formulasi. Penelitian ini juga menerapkan interpolasi antara formulasi \texttt{raw} dan \texttt{soft} guna menganalisis hubungan antara perubahan posisi geometris representasi dan kinerja model. Rancangan eksperimen dan tahapan analisis tersebut disajikan pada Gambar~\ref{fig:rancangan-eksperimen}.
+
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\small,
+        node distance=0.65cm,
+        box/.style={
+            draw,
+            rounded corners=3pt,
+            align=center,
+            minimum width=4.0cm,
+            minimum height=0.85cm,
+            inner sep=4pt
+        },
+        smallbox/.style={
+            draw,
+            rounded corners=3pt,
+            align=center,
+            minimum width=3.5cm,
+            minimum height=0.75cm,
+            inner sep=4pt
+        },
+        decision/.style={
+            diamond,
+            draw,
+            aspect=2.2,
+            align=center,
+            inner sep=2pt
+        },
+        arrow/.style={->, thick},
+        latent/.style={->, thick, dashed}
+    ]
+
+    % =================================================
+    % KONFIGURASI EKSPERIMEN
+    % =================================================
+    \node[box] (model) {
+        \textbf{Backbone Qwen3-8B}
+    };
+
+    \node[box, below=of model] (agents) {
+        \textbf{Rantai Multi-Agent System}\\
+        Planner $\rightarrow$ Critic $\rightarrow$
+        Refiner $\rightarrow$ Judger
+    };
+
+    \node[decision, below=of agents] (medium) {
+        Medium\\komunikasi
+    };
+
+    \draw[arrow] (model) -- (agents);
+    \draw[arrow] (agents) -- (medium);
+
+    % =================================================
+    % CABANG TEXT
+    % =================================================
+    \node[smallbox, below left=1.0cm and 1.3cm of medium]
+        (text) {
+        \textbf{Text}\\
+        Komunikasi berbasis teks
+    };
+
+    \node[smallbox, below=of text] (text_process) {
+        Planner, Critic, Refiner\\
+        Meneruskan konteks tekstual
+    };
+
+    \node[smallbox, below=of text_process] (text_judge) {
+        \textbf{Judger}\\
+        Menghasilkan jawaban akhir
+    };
+
+    % =================================================
+    % CABANG KV CACHE
+    % =================================================
+    \node[smallbox, below right=1.0cm and 1.3cm of medium]
+        (kv) {
+        \textbf{KV-cache}\\
+        Komunikasi berbasis ruang laten
+    };
+
+    \node[smallbox, below=of kv] (methods) {
+        \textbf{Formulasi penalaran laten}\\
+        $\Phi_{\mathrm{raw}},\;
+         \Phi_{\mathrm{soft}},\;
+         \Phi_{\mathrm{sample}},\;
+         \Phi_{\mathrm{moi}}$
+    };
+
+    \node[smallbox, below=of methods] (kv_process) {
+        Planner $\rightarrow$ Critic $\rightarrow$ Refiner\\
+        Pembentukan dan pewarisan KV-cache
+    };
+
+    \node[smallbox, below=of kv_process] (kv_judge) {
+        \textbf{Judger}\\
+        Membaca KV-cache dan\\
+        menghasilkan jawaban akhir
+    };
+
+    \draw[arrow] (medium) -- (text);
+    \draw[arrow] (medium) -- (kv);
+
+    \draw[arrow] (text) -- (text_process);
+    \draw[arrow] (text_process) -- (text_judge);
+
+    \draw[arrow] (kv) -- (methods);
+    \draw[arrow] (methods) -- (kv_process);
+    \draw[latent] (kv_process) -- (kv_judge);
+
+    % =================================================
+    % EVALUASI BENCHMARK
+    % =================================================
+    \path (text_judge.south) -- (kv_judge.south)
+        coordinate[midway] (merge);
+
+    \node[box, below=2.5cm of merge] (datasets) {
+        \textbf{Evaluasi Benchmark}\\
+        GSM8K \quad ARC-Challenge \quad HumanEval+
+    };
+
+    \node[box, below=of datasets] (metrics) {
+        \textbf{Metrik Evaluasi}\\
+        Akurasi \quad Format Rate\\
+        Jumlah Token \quad Waktu Inferensi
+    };
+
+    \draw[arrow] (text_judge.south) |- (datasets.west);
+    \draw[arrow] (kv_judge.south) |- (datasets.east);
+    \draw[arrow] (datasets) -- (metrics);
+
+    % =================================================
+    % ANALISIS GEOMETRIS
+    % =================================================
+    \node[box, below=1.1cm of metrics] (geometry) {
+        \textbf{Pengukuran Geometris}\\
+        Kedekatan representasi laten terhadap\\
+        ruang input embedding token
+    };
+
+    \node[smallbox, below left=0.9cm and 0.5cm of geometry]
+        (geo_compare) {
+        \textbf{Perbandingan Geometris}\\
+        Raw, Soft, Sample, dan MoI
+    };
+
+    \node[smallbox, below right=0.9cm and 0.5cm of geometry]
+        (geo_interp) {
+        \textbf{Interpolasi Raw--Soft}\\
+        $\alpha \in
+        \{0,0.25,0.50,0.75,1\}$
+    };
+
+    \node[box, below=1.0cm of geo_compare, xshift=5.8cm]
+        (geo_result) {
+        \textbf{Analisis Geometri dan Kinerja}\\
+        Posisi geometris dan akurasi
+    };
+
+    \draw[arrow] (metrics) -- (geometry);
+    \draw[arrow] (geometry) -- (geo_compare);
+    \draw[arrow] (geometry) -- (geo_interp);
+    \draw[arrow] (geo_compare) |- (geo_result);
+    \draw[arrow] (geo_interp) |- (geo_result);
+
+    \end{tikzpicture}
+    }
+    \caption{Rancangan eksperimen dan analisis penelitian.}
+    \label{fig:rancangan-eksperimen}
+\end{figure}
+
+
+\subsection{Rancangan Eksperimen}
+\label{subsec:rancangan-eksperimen}
+
+Penelitian ini menggunakan eksperimen terkendali untuk membandingkan
+medium komunikasi antar-agen dan formulasi penalaran laten
+dalam \textit{Multi-Agent System} (MAS). Eksperimen mencakup satu
+kondisi komunikasi berbasis teks dan empat kondisi berbasis
+\textit{KV-cache}, sebagaimana dirangkum dalam himpunan kondisi
+berikut:
+\[
+\mathcal{C}
+=
+\left\{
+\texttt{text},
+\texttt{raw},
+\texttt{soft},
+\texttt{sample},
+\texttt{moi}
+\right\}.
+\]
+
+Pada kondisi \texttt{text}, agen meneruskan informasi dalam bentuk
+keluaran tekstual. Sementara itu, keempat kondisi lainnya menggunakan
+\textit{KV-cache} sebagai medium komunikasi dengan formulasi
+ penalaran laten yang berbeda, yaitu
+\begin{equation*}
+\begin{aligned}
+\texttt{raw}    &: \Phi_{\texttt{raw}},\\
+\texttt{soft}   &: \Phi_{\texttt{soft}},\\
+\texttt{sample} &: \Phi_{\texttt{sample}},\\
+\texttt{moi}    &: \Phi_{\texttt{moi}}.
+\end{aligned}
+\end{equation*}
+
+
+Seluruh formulasi menghasilkan representasi laten yang dinormalisasi
+menggunakan Persamaan~\eqref{eq:latent-common-normalization}.
+Perbandingan antarkondisi \textit{KV-cache} digunakan untuk
+menganalisis pengaruh formulasi penalaran laten, sedangkan
+perbandingan dengan kondisi \texttt{text} digunakan untuk
+menganalisis pengaruh medium komunikasi.
+
+Seluruh kondisi menggunakan \textit{backbone} Qwen3-8B dan rantai
+agen yang sama, yaitu \textit{planner} $\rightarrow$ \textit{critic}
+$\rightarrow$ \textit{refiner} $\rightarrow$ \textit{judger}.
+Pada kondisi \textit{KV-cache}, setiap agen menjalankan 
+penalaran laten melalui proses \textit{latent pass} sebagaimana
+didefinisikan pada Persamaan~\eqref{eq:latent-pass-forward},
+dengan jumlah maksimum $m_{\max}=10$ langkah laten. Konfigurasi
+lainnya dijaga tetap, meliputi parameter suhu $T$ pada pembentukan
+distribusi probabilitas, parameter $\beta$ pada
+\textit{Mixture of Inputs}, \textit{temperature} keluaran teks,
+batas panjang keluaran, dan kriteria penghentian dini.
+
+Evaluasi dilakukan menggunakan tiga \textit{benchmark}, yaitu
+GSM8K, ARC-Challenge, dan HumanEval+. Pada setiap
+\textit{benchmark}, seluruh kondisi dievaluasi menggunakan himpunan
+soal yang identik. Perbandingan dua kondisi
+$c_1,c_2\in\mathcal{C}$ pada soal ke-$k$ menghasilkan pasangan
+observasi
+\begin{equation*}
+\left(
+Y_{k,c_1},
+Y_{k,c_2}
+\right),
+\qquad k=1,\ldots,n,
+\end{equation*}
+dengan $Y_{k,c}$ menyatakan hasil evaluasi kondisi $c$ pada soal
+ke-$k$. Penggunaan soal yang sama memastikan bahwa perbedaan hasil
+antarkondisi tidak disebabkan oleh perbedaan objek evaluasi.
+
+
+\subsection{Benchmark dan Metrik Evaluasi}
+\label{sec:benchmark}
+
+Penelitian ini menggunakan tiga \textit{benchmark} untuk mengevaluasi
+kemampuan penalaran dan penyelesaian tugas oleh model bahasa, yaitu
+GSM8K, ARC-Challenge, dan HumanEval+. Ketiganya mencakup jenis keluaran
+yang berbeda, mulai dari jawaban numerik hingga kode program yang harus
+memenuhi kasus uji.
+
+\textbf{GSM8K} \citep{gsm8k} merupakan kumpulan soal cerita matematika
+tingkat sekolah dasar hingga menengah yang membutuhkan beberapa langkah
+penalaran aritmetika. Setiap soal memiliki jawaban akhir berupa bilangan.
+
+\textbf{ARC-Challenge} \citep{arc} (\textit{AI2 Reasoning Challenge})
+berisi soal sains pilihan ganda yang dirancang agar tidak mudah
+diselesaikan melalui pencocokan kata kunci sederhana. Setiap soal
+memiliki satu jawaban berupa simbol pilihan.
+
+\textbf{HumanEval+} \citep{humaneval,evalplus} merupakan
+\textit{benchmark} pemrograman yang menyajikan tanda tangan fungsi
+beserta deskripsi tugas. Model harus menghasilkan kode yang dapat
+dieksekusi dan lolos serangkaian kasus uji. Versi Plus memperluas
+kasus uji pada HumanEval asli melalui penambahan pengujian oleh
+\citet{evalplus}, sehingga kesalahan pada kasus tepi lebih mungkin
+terdeteksi.
+
+Kinerja dan efisiensi setiap kondisi dievaluasi menggunakan empat
+metrik, yaitu akurasi, \textit{pass@k}, \textit{format rate}, dan
+biaya komputasi. Akurasi digunakan untuk mengukur proporsi jawaban
+yang benar dari seluruh soal yang dievaluasi. Untuk $N$ soal dengan
+hasil evaluasi benar atau salah, akurasi dirumuskan sebagai
+\begin{equation*}
+    \text{Akurasi}
+    =
+    \frac{1}{N}
+    \left|
+        \left\{
+            i : \text{jawaban ke-}i\text{ benar}
+        \right\}
+    \right|.
+\end{equation*}
+
+Khusus pada tugas pemrograman, evaluasi juga menggunakan
+\textit{pass@k} \citep{humaneval}. Untuk setiap soal, model
+membangkitkan $n\geq k$ sampel kode, dengan $c\leq n$ sampel
+di antaranya berhasil melewati seluruh kasus uji. Metrik ini
+mengestimasi peluang bahwa sedikitnya satu dari $k$ sampel yang
+dipilih secara acak tanpa pengembalian menghasilkan kode yang benar.
+Estimasi tak biasnya dirumuskan sebagai
+\begin{equation*}
+    \text{pass@}k
+    =
+    \underset{\text{soal}}{\mathbb{E}}
+    \left[
+        1-
+        \frac{\binom{n-c}{k}}{\binom{n}{k}}
+    \right].
+\end{equation*}
+
+Selain ketepatan jawaban, penelitian ini mengukur
+\textit{format rate}, yaitu proporsi keluaran yang mengikuti format
+yang diminta, terlepas dari benar atau salahnya isi jawaban.
+Pengukuran ini mencakup kemampuan model menghasilkan jawaban akhir
+yang dapat diurai maupun kode dengan sintaks yang valid. Dengan
+demikian, kegagalan mengikuti format keluaran dapat dibedakan dari
+kesalahan substansi jawaban.
+
+Efisiensi setiap kondisi diukur melalui biaya komputasi, yang
+mencakup jumlah token masukan dan keluaran serta waktu inferensi
+(\textit{wall-clock time}) per soal. Jumlah token merepresentasikan
+volume pemrosesan, sedangkan waktu inferensi menunjukkan durasi
+yang diperlukan untuk menghasilkan keluaran. Kedua metrik tersebut
+digunakan untuk membandingkan kebutuhan komputasi antarkondisi.
+
+
+\subsection{Pengukuran Geometris}
+\label{subsec:pengukuran-geometris}
+
+Pengukuran geometris dilakukan untuk menganalisis karakteristik representasi laten yang dihasilkan oleh setiap formulasi relatif terhadap ruang \textit{input embedding} model. Analisis ini mengukur kedekatan arah representasi laten terhadap vektor-vektor embedding token yang tersedia bagi model. Pengukuran diterapkan pada empat formulasi penalaran laten, yaitu \texttt{raw}, \texttt{soft}, \texttt{sample}, dan \texttt{moi}. Hasil pengukuran selanjutnya diagregasikan pada tingkat agen, soal, dan keseluruhan \textit{benchmark} untuk memperoleh gambaran karakteristik geometris setiap formulasi.
+
+\subsubsection{Objek Pengukuran dan Ruang Pembanding}
+
+Objek pengukuran dalam penelitian ini adalah representasi laten akhir yang dihasilkan pada setiap langkah laten. Sebagaimana dijelaskan pada Subbagian~\ref{subsec:kerangka-metode-laten}, setiap formulasi membentuk representasi laten awal $\widetilde{\bm{z}}_{i,k}^{\mathrm{mode}}$ berdasarkan \textit{hidden state} dari pemrosesan sebelumnya. Representasi tersebut kemudian dinormalisasi menggunakan Persamaan~\eqref{eq:latent-common-normalization} untuk memperoleh representasi laten akhir $\bm{z}_{i,k}^{\mathrm{mode}}$ dengan norma target $\tau$. Untuk setiap representasi yang diukur berlaku
+\[
+    \left\|
+        \bm{z}_{i,k}^{\mathrm{mode}}
+    \right\|_2
+    =
+    \tau.
+\]
+Normalisasi tersebut menyamakan panjang vektor ant formulasi, sehingga perbandingan geometris dapat difokuskan pada arah representasi, bukan pada perbedaan normanya.
+
+Representasi laten dibandingkan dengan ruang \textit{input embedding} model. Misalkan $V$ menyatakan ukuran kosakata dan $d$ menyatakan dimensi representasi. Matriks \textit{input embedding} dinyatakan sebagai
+\begin{equation*}
+    \bm{W}_{\mathrm{in}}
+    =
+    \begin{bmatrix}
+        \bm{W}_{\mathrm{in}}[1]^{\mathsf T}\\
+        \bm{W}_{\mathrm{in}}[2]^{\mathsf T}\\
+        \vdots\\
+        \bm{W}_{\mathrm{in}}[V]^{\mathsf T}
+    \end{bmatrix}
+    \in
+    \mathbb{R}^{V\times d},
+\end{equation*}
+dengan $\bm{W}_{\mathrm{in}}[i]\in\mathbb{R}^{d}$ merupakan vektor \textit{embedding} untuk token ke-$i$, dengan $i=1,\ldots,V$. Setiap baris matriks $\bm{W}_{\mathrm{in}}$ merupakan transpose dari vektor embedding token yang bersesuaian.
+
+Pemilihan $\bm{W}_{\mathrm{in}}$ sebagai ruang pembanding didasarkan pada mekanisme penalaran laten yang menggunakan kembali representasi laten sebagai masukan model melalui \texttt{inputs\_embeds}. Pengukuran diarahkan untuk mengetahui kedekatan representasi laten terhadap ruang representasi token yang menjadi acuan pembentukan masukan model. Ruang pembanding ini berbeda dari ruang yang direpresentasikan oleh matriks $\bm{W}_{\mathrm{out}}$. Matriks $\bm{W}_{\mathrm{out}}$ digunakan untuk memetakan \textit{hidden state} menjadi \textit{logit}, sedangkan $\bm{W}_{\mathrm{in}}$ memuat representasi embedding token yang diberikan kepada model. Karena kedua matriks tersebut tidak diikat, keduanya tidak diasumsikan membentuk ruang geometris yang sama.
+
+\subsubsection{Kemiripan Kosinus dan Ukuran Kedekatan Geometris}
+
+Kedekatan arah antara representasi laten dan vektor \textit{input embedding} diukur menggunakan kemiripan kosinus. Untuk dua vektor tidak nol $\bm{u},\bm{v}\in\mathbb{R}^{d}$, kemiripan kosinus didefinisikan sebagai
+\begin{equation*}
+    \cos(\bm{u},\bm{v})
+    =
+    \frac{
+        \bm{u}^{\mathsf T}\bm{v}
+    }{
+        \|\bm{u}\|_2
+        \|\bm{v}\|_2
+    }.
+\end{equation*}
+Nilai kemiripan kosinus berada pada rentang $[-1,1]$. Nilai yang mendekati $1$ menunjukkan bahwa kedua vektor memiliki arah yang semakin serupa, nilai $0$ menunjukkan bahwa keduanya saling ortogonal, sedangkan nilai yang mendekati $-1$ menunjukkan arah yang semakin berlawanan. Penggunaan kemiripan kosinus sesuai dengan tujuan pengukuran karena karakteristik yang dianalisis adalah kesamaan arah representasi, sementara panjang vektor laten telah diseragamkan melalui normalisasi.
+
+Untuk setiap representasi laten, kemiripan kosinus dihitung terhadap seluruh vektor \textit{input embedding} dalam kosakata. Jika $\bm{z}^{\mathrm{mode}}$ menyatakan suatu representasi laten, kemiripan terhadap token ke-$i$ dinyatakan sebagai
+\begin{equation*}
+    s_i^{\mathrm{mode}}
+    =
+    \cos
+    \left(
+        \bm{z}^{\mathrm{mode}},
+        \bm{W}_{\mathrm{in}}[i]
+    \right),
+    \qquad i=1,\ldots,V.
+\end{equation*}
+
+Satu representasi laten menghasilkan $V$ nilai kemiripan kosinus yang masing-masing menunjukkan kedekatannya terhadap satu vektor embedding token.
+
+Untuk memperoleh satu ukuran kedekatan geometris dari seluruh nilai tersebut, digunakan nilai kemiripan kosinus maksimum. Pemilihan nilai maksimum didasarkan pada tujuan pengukuran, yaitu mengetahui apakah terdapat setidaknya satu vektor \textit{input embedding} yang memiliki arah dekat dengan representasi laten. Ukuran kedekatan geometris tersebut dirumuskan sebagai
+\begin{equation}
+    s^{\mathrm{mode}}
+    =
+    \max_{1\leq i\leq V}
+    \cos
+    \left(
+        \bm{z}^{\mathrm{mode}},
+        \bm{W}_{\mathrm{in}}[i]
+    \right).
+    \label{eq:geo-max-cosine}
+\end{equation}
+Nilai $s^{\mathrm{mode}}$ yang semakin mendekati $1$ menunjukkan bahwa representasi laten memiliki arah yang semakin serupa dengan setidaknya satu vektor \textit{input embedding}. Sebaliknya, nilai yang lebih rendah menunjukkan bahwa tidak terdapat vektor embedding token yang memiliki arah dekat dengan representasi laten tersebut. Ukuran ini tidak menyatakan bahwa token dengan kemiripan maksimum merupakan token yang benar atau token yang akan dihasilkan oleh model. Nilai tersebut hanya menggambarkan kedekatan geometris representasi laten terhadap ruang \textit{input embedding}.
+
+Ilustrasi pengukuran geometris ditampilkan pada Gambar~\ref{fig:pengukuran-geometris}. Representasi laten dibandingkan dengan beberapa vektor \textit{input embedding}, kemudian kemiripan kosinus tertinggi digunakan sebagai ukuran kedekatan geometris. Dalam implementasinya, perhitungan dilakukan terhadap seluruh $V$ vektor embedding token, bukan hanya vektor-vektor yang ditampilkan dalam ilustrasi.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        >=stealth,
+        every node/.style={font=\small},
+        vector/.style={->, thick, gray!60},
+        zvec/.style={->, very thick, blue!70!black},
+        token/.style={circle, fill=black, inner sep=1.8pt},
+        latent/.style={circle, fill=blue!70!black, inner sep=2.2pt}
+    ]
+
+        \coordinate (O) at (0,0);
+
+        % --- Token embedding vectors, disusun angular ---
+        \coordinate (e1) at (4.6, 0.9);
+        \coordinate (e2) at (3.2, 2.6);
+        \coordinate (e3) at (1.2, 4.2);
+        \coordinate (e4) at (4.3, -1.2);
+
+        % --- Latent vector, arah paling dekat ke e2 ---
+        \coordinate (z) at (3.0, 1.8);
+
+        % --- Vektor ---
+        \draw[vector] (O) -- (e1);
+        \draw[vector] (O) -- (e2);
+        \draw[vector] (O) -- (e3);
+        \draw[vector] (O) -- (e4);
+        \draw[zvec] (O) -- (z);
+
+        % --- Penanda titik ---
+        \node[token] at (e1) {};
+        \node[token] at (e2) {};
+        \node[token] at (e3) {};
+        \node[token] at (e4) {};
+        \node[latent] at (z) {};
+
+        % --- Label embedding ---
+        \node[right=3pt] at (e1) {$\bm{W}_{\mathrm{in}}[i_1]$};
+        \node[right=3pt] at (e2) {$\bm{W}_{\mathrm{in}}[i_2]$};
+        \node[left=3pt] at (e3) {$\bm{W}_{\mathrm{in}}[i_3]$};
+        \node[right=3pt] at (e4) {$\bm{W}_{\mathrm{in}}[i_4]$};
+
+        % --- Label vektor laten ---
+        \node[above left=2pt, blue!70!black] at (z) {$\bm{z}^{\mathrm{mode}}$};
+
+        % --- Garis putus-putus ke embedding paling mirip ---
+        \draw[dashed, thick, red!70!black] (z) -- (e2);
+
+        % --- Busur sudut theta ---
+        \draw[red!70!black, thin]
+            (31:1.9) arc[start angle=31, end angle=39, radius=1.9];
+        \node[red!70!black, font=\scriptsize] at (35:2.15) {$\theta$};
+
+        % --- Anotasi cosine ---
+        \node[red!70!black, font=\footnotesize, anchor=west]
+            at ($(z)!0.5!(e2) + (0.20, -0.10)$)
+            {$\cos\!\left(\bm{z}^{\mathrm{mode}},\,\bm{W}_{\mathrm{in}}[i_2]\right)$};
+
+        % --- Origin ---
+        \node[below left=1pt] at (O) {$\bm{0}$};
+
+        % --- Panel rumus ---
+        \node[
+            draw, rounded corners, fill=gray!8,
+            inner sep=8pt, align=center
+        ] at (2.5, -2.8)
+            {$s^{\mathrm{mode}} =
+              \displaystyle\max_{i}\,
+              \cos\!\left(\bm{z}^{\mathrm{mode}},\,\bm{W}_{\mathrm{in}}[i]\right)$};
+
+    \end{tikzpicture}
+    \caption{%
+        Ilustrasi konseptual pengukuran geometris. Vektor $\bm{z}^{\mathrm{mode}}$
+        dibandingkan dengan seluruh vektor \textit{input embedding}
+        $\bm{W}_{\mathrm{in}}[i]$, kemudian kemiripan kosinus terbesar digunakan
+        sebagai ukuran kedekatan geometris.
+    }
+    \label{fig:pengukuran-geometris}
+\end{figure}
+
+\subsubsection{Agregasi Hasil Pengukuran}
+
+Pengukuran geometris dilakukan pada setiap representasi laten yang dihasilkan selama proses penalaran. Setiap soal dapat menghasilkan beberapa representasi laten karena setiap agen menjalankan sejumlah langkah laten. Ukuran kedekatan geometris pada Persamaan~\eqref{eq:geo-max-cosine} dihitung untuk setiap langkah laten. Misalkan $q$ menyatakan indeks soal, $a$ indeks agen, dan $k$ indeks langkah laten. Ukuran kedekatan geometris pada langkah laten ke-$k$ dari agen ke-$a$ untuk soal ke-$q$ dirumuskan sebagai
+\begin{equation}
+    s_{qak}^{\mathrm{mode}}
+    =
+    \max_{1\leq i\leq V}
+    \cos
+    \left(
+        \bm{z}_{qak}^{\mathrm{mode}},
+        \bm{W}_{\mathrm{in}}[i]
+    \right).
+    \label{eq:geo-step-measurement}
+\end{equation}
+
+
+Dalam persamaan~\eqref{eq:geo-step-measurement}, $\bm{z}_{qak}^{\mathrm{mode}}$ merupakan representasi laten akhir yang telah dinormalisasi menggunakan Persamaan~\eqref{eq:latent-common-normalization}. Setiap nilai $s_{qak}^{\mathrm{mode}}$ menunjukkan kedekatan geometris satu representasi laten terhadap seluruh ruang \textit{input embedding}.
+
+Untuk memperoleh satu ukuran geometris pada tingkat agen dan soal, nilai kedekatan pada setiap langkah laten dirata-ratakan. Jika $K_{qa}^{\mathrm{mode}}$ menyatakan jumlah langkah laten yang dihasilkan oleh agen ke-$a$ untuk soal ke-$q$ pada formulasi $\mathrm{mode}$, maka rata-rata kedekatan geometris pada tingkat agen dihitung sebagai
+\begin{equation*}
+    \bar{s}_{qa}^{\mathrm{mode}}
+    =
+    \frac{1}{K_{qa}^{\mathrm{mode}}}
+    \sum_{k=1}^{K_{qa}^{\mathrm{mode}}}
+    s_{qak}^{\mathrm{mode}},
+    \qquad K_{qa}^{\mathrm{mode}}>0.
+\end{equation*}
+
+Agregasi ini menghasilkan satu nilai kedekatan geometris untuk setiap agen pada setiap soal. Penggunaan rata-rata memungkinkan seluruh langkah laten dalam suatu agen dirangkum menjadi satu ukuran, meskipun jumlah langkah laten yang dihasilkan dapat berbeda ant aragen maupun antarsoal.
+
+Selanjutnya, nilai pada tingkat agen dirata-ratakan untuk memperoleh ukuran kedekatan geometris pada tingkat soal. Dengan $A$ menyatakan jumlah agen dalam rantai, agregasi tersebut dirumuskan sebagai
+\begin{equation}
+    \bar{s}_{q}^{\mathrm{mode}}
+    =
+    \frac{1}{A}
+    \sum_{a=1}^{A}
+    \bar{s}_{qa}^{\mathrm{mode}},
+    \qquad A>0.
+    \label{eq:geo-agregasi-agen}
+\end{equation}
+Nilai $\bar{s}_{q}^{\mathrm{mode}}$ merangkum karakteristik geometris representasi laten dari seluruh agen untuk soal ke-$q$. Melalui agregasi ini, setiap agen memperoleh bobot yang sama dalam pembentukan ukuran geometris pada tingkat soal.
+
+Agregasi terakhir dilakukan pada tingkat soal untuk memperoleh ukuran geometris keseluruhan pada suatu \textit{benchmark}. Jika $N$ menyatakan jumlah soal yang dievaluasi, rata-rata kedekatan geometris untuk formulasi $\mathrm{mode}$ dihitung sebagai
+\begin{equation}
+    \overline{s}^{\mathrm{mode}}
+    =
+    \frac{1}{N}
+    \sum_{q=1}^{N}
+    \bar{s}_{q}^{\mathrm{mode}}.
+    \label{eq:geo-agregasi-soal}
+\end{equation}
+
+Agregasi dilakukan secara bertahap dari tingkat langkah laten, agen, soal, hingga keseluruhan \textit{benchmark}, sebagaimana dirangkum dalam
+\begin{equation*}
+    s_{qak}^{\mathrm{mode}}
+    \longrightarrow
+    \bar{s}_{qa}^{\mathrm{mode}}
+    \longrightarrow
+    \bar{s}_{q}^{\mathrm{mode}}
+    \longrightarrow
+    \overline{s}^{\mathrm{mode}}.
+\end{equation*}
+
+Dalam penerapannya, seluruh tahapan agregasi dilakukan secara terpisah untuk setiap formulasi penalaran laten dan setiap \textit{benchmark}. Nilai $\overline{s}^{\mathrm{mode}}$ digunakan untuk merangkum karakteristik geometris suatu formulasi pada keseluruhan soal, sedangkan nilai $\bar{s}_{q}^{\mathrm{mode}}$ dipertahankan sebagai observasi pada tingkat soal. Perhitungan rata-rata pada tingkat agen mensyaratkan bahwa setiap agen menghasilkan setidaknya satu langkah laten yang dapat diukur. Seluruh agen dalam rantai harus memiliki nilai $\bar{s}_{qa}^{\mathrm{mode}}$ yang terdefinisi agar agregasi pada tingkat soal dapat dilakukan menggunakan Persamaan~\eqref{eq:geo-agregasi-agen}.
+
+
+\subsubsection{Analisis Hubungan dengan Keluaran}
+
+Ukuran geometris digunakan sebagai ukuran karakteristik representasi, sedangkan hasil evaluasi keluaran digunakan sebagai ukuran kinerja penyelesaian tugas. Untuk setiap soal ke-$q$ dan formulasi $\mathrm{mode}$, keberhasilan keluaran dinyatakan menggunakan variabel indikator
+\begin{equation*}
+    Y_q^{\mathrm{mode}}
+    =
+    \mathbb{1}
+    \left[
+        \text{keluaran ke-$q$ benar}
+    \right],
+\end{equation*}
+dengan nilai $1$ menunjukkan keluaran yang benar dan nilai $0$ menunjukkan keluaran yang salah. Variabel tersebut dipasangkan dengan ukuran geometris pada tingkat soal sehingga diperoleh pasangan observasi
+
+\begin{equation*}
+    \left(
+        \bar{s}_{q}^{\mathrm{mode}},
+        Y_q^{\mathrm{mode}}
+    \right),
+    \qquad q=1,\ldots,N.
+\end{equation*}
+
+Pasangan observasi tersebut digunakan untuk mengamati pola karakteristik geometris pada soal dengan keluaran benar dan salah. Analisis dilakukan dengan mempertahankan keterkaitan antara ukuran geometris dan hasil keluaran pada soal yang sama. Selain itu, perbandingan pada tingkat formulasi dilakukan dengan merangkum akurasi dan ukuran geometris pada seluruh soal. Akurasi untuk formulasi $\mathrm{mode}$ dihitung sebagai
+\begin{equation*}
+    A^{\mathrm{mode}}
+    =
+    \frac{1}{N}
+    \sum_{q=1}^{N}
+    Y_q^{\mathrm{mode}},
+\end{equation*}
+sedangkan karakteristik geometris keseluruhan dirangkum menggunakan Persamaan~\eqref{eq:geo-agregasi-soal}.
+
+Perbandingan antara $A^{\mathrm{mode}}$ dan $\overline{s}^{\mathrm{mode}}$ digunakan untuk mengamati apakah formulasi dengan karakteristik geometris yang berbeda juga menunjukkan pola kinerja yang berbeda pada suatu \textit{benchmark}. Sementara itu, pasangan observasi pada tingkat soal digunakan untuk mengidentifikasi pola hubungan antara kedekatan geometris dan keberhasilan keluaran secara lebih terperinci. Analisis ini bersifat deskriptif dan tidak dimaksudkan untuk menyimpulkan hubungan sebab-akibat. Ukuran kedekatan geometris memberikan gambaran mengenai karakteristik ruang representasi laten yang dapat digunakan untuk membantu menginterpretasikan perbedaan kinerja ant arformulasi.
+
+
+
+\subsection{Interpolasi Geometris}
+\label{subsec:interpolasi-geometris}
+
+Pengukuran geometris pada Subbab~\ref{subsec:pengukuran-geometris}
+digunakan untuk mengukur kedekatan representasi laten terhadap ruang
+\textit{embedding} token masukan. Pengukuran tersebut memungkinkan
+perbandingan posisi geometris antara formulasi \textit{raw} dan
+\textit{soft}, tetapi belum menunjukkan bagaimana kinerja model
+berubah ketika representasi bergerak dari satu formulasi menuju
+formulasi lainnya. Untuk mengamati hubungan tersebut, penelitian ini
+menggunakan interpolasi geometris yang membentuk representasi antara
+kedua formulasi dengan mempertahankan norma yang sama.
+
+Interpolasi dilakukan terhadap representasi keluaran kedua formulasi,
+yaitu $\Phi_{\texttt{raw}}(\bm{h})$ dan
+$\Phi_{\texttt{soft}}(\bm{h})$. Kedua representasi telah dinormalisasi
+menggunakan norma target $\tau$ sebagaimana didefinisikan pada
+Persamaan~\eqref{eq:latent-common-normalization}. Untuk
+$\alpha\in[0,1]$, representasi campuran dibentuk melalui kombinasi
+linear berikut:
+\begin{equation}
+    \bm{u}_{\alpha}
+    =
+    (1-\alpha)\Phi_{\texttt{raw}}(\bm{h})
+    +
+    \alpha\Phi_{\texttt{soft}}(\bm{h}).
+    \label{eq:m-interp-u}
+\end{equation}
+
+Parameter $\alpha$ menentukan bobot kontribusi masing-masing
+representasi. Nilai $\alpha=0$ memberikan kontribusi sepenuhnya
+kepada formulasi \textit{raw}, sedangkan $\alpha=1$ memberikan
+kontribusi sepenuhnya kepada formulasi \textit{soft}. Untuk
+mempertahankan kesetaraan norma dengan kedua representasi asal,
+vektor campuran tersebut dinormalisasi kembali menjadi
+\begin{equation}
+    \Phi_{\mathrm{mix}}^{(\alpha)}(\bm{h})
+    =
+    \tau
+    \frac{\bm{u}_{\alpha}}
+    {\|\bm{u}_{\alpha}\|_2},
+    \qquad
+    \bm{u}_{\alpha}\neq\bm{0}.
+    \label{eq:m-interp}
+\end{equation}
+Normalisasi tersebut memastikan bahwa
+\begin{equation*}
+    \left\|
+        \Phi_{\mathrm{mix}}^{(\alpha)}(\bm{h})
+    \right\|_2
+    =
+    \tau,
+\end{equation*}
+dengan norma yang dipertahankan tetap. Perubahan representasi
+sepanjang interpolasi terutama mencerminkan perubahan arah pada
+ruang laten, bukan perubahan magnitudo vektor.
+
+Konstruksi interpolasi mempertahankan kedua representasi asal pada
+titik ujung. Ketika $\alpha=0$, Persamaan~\eqref{eq:m-interp-u}
+menghasilkan $\bm{u}_0=\Phi_{\texttt{raw}}(\bm{h})$. Karena norma
+representasi tersebut sama dengan $\tau$, normalisasi pada
+Persamaan~\eqref{eq:m-interp} tidak mengubah nilainya. Dengan cara
+yang sama, ketika $\alpha=1$, diperoleh representasi
+$\Phi_{\texttt{soft}}(\bm{h})$. Kedua kondisi tersebut dirangkum
+sebagai
+\begin{equation}
+    \boxed{
+    \Phi_{\mathrm{mix}}^{(0)}(\bm{h})
+    =
+    \Phi_{\texttt{raw}}(\bm{h}),
+    \qquad
+    \Phi_{\mathrm{mix}}^{(1)}(\bm{h})
+    =
+    \Phi_{\texttt{soft}}(\bm{h})
+    }.
+    \label{eq:m-interp-endpoints}
+\end{equation}
+
+Kedua titik ujung interpolasi identik dengan
+kondisi eksperimen utama dan tidak memerlukan pembentukan kondisi
+eksperimen tambahan.
+
+Secara geometris, misalkan
+$\bm{a}=\Phi_{\texttt{raw}}(\bm{h})$ dan
+$\bm{b}=\Phi_{\texttt{soft}}(\bm{h})$, dengan
+$\|\bm{a}\|_2=\|\bm{b}\|_2=\tau$. Sebelum normalisasi,
+$\bm{u}_{\alpha}$ merupakan kombinasi linear dari kedua vektor
+tersebut sehingga berada pada ruang yang direntang oleh
+$\bm{a}$ dan $\bm{b}$:
+\begin{equation*}
+    \bm{u}_{\alpha}
+    =
+    (1-\alpha)\bm{a}+\alpha\bm{b}
+    \in
+    \operatorname{span}\{\bm{a},\bm{b}\}.
+\end{equation*}
+
+Normalisasi pada Persamaan~\eqref{eq:m-interp} memetakan vektor
+campuran tersebut kembali ke permukaan bola berjari-jari $\tau$,
+yaitu himpunan
+\begin{equation*}
+    \left\{
+        \bm{z}\in\mathbb{R}^{d}
+        :
+        \|\bm{z}\|_2=\tau
+    \right\}.
+\end{equation*}
+
+Lintasan interpolasi berada pada irisan antara
+ruang yang direntang oleh kedua representasi dan permukaan bola
+tersebut. Apabila kedua vektor tidak segaris, irisan tersebut
+membentuk lingkaran pada bidang yang direntang oleh keduanya.
+Interpolasi bergerak dari representasi \textit{raw} menuju
+representasi \textit{soft} melalui lintasan pada permukaan bola.
+
+Terdapat kondisi khusus ketika kedua representasi saling berlawanan
+arah. Pada kondisi tersebut, $\bm{b}=-\bm{a}$ sehingga
+$\bm{u}_{\alpha}=\bm{0}$ ketika $\alpha=\frac{1}{2}$.
+Akibatnya, normalisasi pada Persamaan~\eqref{eq:m-interp} tidak
+terdefinisi. Kondisi ini terjadi ketika kosinus sudut antara kedua
+representasi bernilai $-1$. Oleh sebab itu, interpolasi hanya
+terdefinisi untuk nilai $\alpha$ yang menghasilkan
+$\bm{u}_{\alpha}\neq\bm{0}$.
+
+Parameter $\alpha$ menentukan bobot pencampuran, tetapi tidak
+secara langsung merepresentasikan jarak geometris yang ditempuh
+pada lintasan. Hubungan antara bobot pencampuran dan perpindahan
+sudut dapat diturunkan dengan terlebih dahulu mendefinisikan sudut
+antara kedua representasi sebagai
+\begin{equation*}
+    \theta
+    =
+    \arccos
+    \left(
+        \frac{
+            \bm{a}^{\mathsf T}\bm{b}
+        }{
+            \|\bm{a}\|_2\|\bm{b}\|_2
+        }
+    \right).
+\end{equation*}
+
+Untuk $0<\theta<\pi$, didefinisikan
+$\hat{\bm{a}}=\bm{a}/\tau$ dan $\hat{\bm{n}}$ sebagai vektor
+satuan yang berada pada
+$\operatorname{span}\{\bm{a},\bm{b}\}$ serta tegak lurus terhadap
+$\hat{\bm{a}}$. Dengan menggunakan kedua vektor tersebut sebagai
+basis, representasi $\bm{b}$ dapat dituliskan sebagai
+\begin{equation}
+    \bm{b}
+    =
+    \tau
+    \left(
+        \cos\theta\,\hat{\bm{a}}
+        +
+        \sin\theta\,\hat{\bm{n}}
+    \right).
+    \label{eq:m-interp-basis}
+\end{equation}
+
+Substitusi Persamaan~\eqref{eq:m-interp-basis} ke
+Persamaan~\eqref{eq:m-interp-u} menghasilkan
+\begin{align*}
+    \bm{u}_{\alpha}
+    &=
+    (1-\alpha)\tau\hat{\bm{a}}
+    +
+    \alpha\tau
+    \left(
+        \cos\theta\,\hat{\bm{a}}
+        +
+        \sin\theta\,\hat{\bm{n}}
+    \right)\\
+    &=
+    \tau
+    \left[
+        \left(
+            (1-\alpha)+\alpha\cos\theta
+        \right)\hat{\bm{a}}
+        +
+        \alpha\sin\theta\,\hat{\bm{n}}
+    \right].
+\end{align*}
+
+Jika $\varphi(\alpha)$ menyatakan sudut antara
+$\bm{a}$ dan $\Phi_{\mathrm{mix}}^{(\alpha)}(\bm{h})$,
+perbandingan komponen yang sejajar dan tegak lurus terhadap
+$\hat{\bm{a}}$ memberikan
+\begin{equation*}
+    \boxed{
+    \varphi(\alpha)
+    =
+    \operatorname{atan2}
+    \left(
+        \alpha\sin\theta,\,
+        (1-\alpha)+\alpha\cos\theta
+    \right)
+    }.
+\end{equation*}
+
+Fungsi $\operatorname{atan2}$ digunakan agar sudut yang diperoleh
+tetap berada pada kuadran yang sesuai sepanjang lintasan. Persamaan
+tersebut menunjukkan bahwa perubahan sudut tidak secara umum
+bersifat linear terhadap $\alpha$. Pada titik tengah pencampuran,
+yaitu $\alpha=\frac{1}{2}$, diperoleh
+\begin{align*}
+    \varphi\left(\frac{1}{2}\right)
+    &=
+    \operatorname{atan2}
+    \left(
+        \frac{1}{2}\sin\theta,\,
+        \frac{1}{2}(1+\cos\theta)
+    \right)\\
+    &=
+    \frac{\theta}{2},
+    \qquad 0<\theta<\pi.
+\end{align*}
+
+Hasil tersebut menunjukkan bahwa titik tengah pencampuran setelah
+normalisasi berada pada titik tengah busur terpendek yang
+menghubungkan kedua representasi. Meskipun demikian, nilai
+$\alpha$ di luar titik tengah tidak dapat langsung ditafsirkan
+sebagai proporsi jarak sudut yang telah ditempuh. Sehingga
+$\alpha$ digunakan sebagai parameter pencampuran, sedangkan posisi
+geometris representasi hasil interpolasi tetap diukur menggunakan
+ukuran kedekatan geometris.
+
+Eksperimen interpolasi menggunakan lima nilai parameter yang
+membentuk kisi berikut:
+\begin{equation*}
+    \boxed{
+    \alpha
+    \in
+    \{0,\;0{,}25,\;0{,}50,\;0{,}75,\;1\}
+    }.
+\end{equation*}
+
+Kedua nilai ujung, yaitu $\alpha=0$ dan $\alpha=1$, masing-masing
+merepresentasikan formulasi \textit{raw} dan \textit{soft}
+sebagaimana ditunjukkan pada Persamaan~\eqref{eq:m-interp-endpoints}.
+Kondisi eksperimen tambahan hanya diperlukan
+untuk tiga nilai tengah, yaitu $\alpha=0{,}25$,
+$\alpha=0{,}50$, dan $\alpha=0{,}75$. Ketiga nilai tersebut
+digunakan untuk mengamati perubahan kinerja di antara kedua
+formulasi asal.
+
+Interpolasi diterapkan pada \textit{benchmark} HumanEval+ dengan
+menggunakan himpunan pertanyaan yang sama seperti eksperimen utama.
+Pemilihan HumanEval+ didasarkan pada rancangan penelitian yang
+menempatkan interpolasi sebagai analisis tambahan untuk mengamati
+perubahan kinerja pada kondisi ketika terdapat perbedaan kinerja
+antara formulasi \textit{raw} dan \textit{soft}. Penggunaan
+himpunan pertanyaan yang sama memungkinkan hasil interpolasi
+dibandingkan dengan hasil kedua formulasi asal tanpa mengubah
+objek evaluasi.
+
+Untuk setiap nilai $\alpha$, posisi geometris representasi hasil
+interpolasi diukur menggunakan ukuran kedekatan terhadap ruang
+\textit{embedding} token sebagaimana didefinisikan pada
+Subbab~\ref{subsec:pengukuran-geometris}. Ukuran tersebut
+dirumuskan sebagai
+\begin{equation*}
+    s(\alpha)
+    =
+    \max_{1\leq j\leq V}
+    \cos
+    \left(
+        \Phi_{\mathrm{mix}}^{(\alpha)}(\bm{h}),
+        \bm{W}_{\mathrm{in}}[j]
+    \right),
+\end{equation*}
+dengan $V$ menyatakan ukuran kosakata dan
+$\bm{W}_{\mathrm{in}}[j]$ merupakan vektor
+\textit{embedding} token ke-$j$ pada matriks
+$\bm{W}_{\mathrm{in}}$. Nilai $s(\alpha)$ menyatakan kemiripan
+kosinus tertinggi antara representasi hasil interpolasi dan
+seluruh vektor \textit{embedding} token. Nilai tersebut digunakan
+untuk mengukur kedekatan geometris representasi hasil interpolasi
+terhadap ruang \textit{embedding} token, sedangkan $\alpha$
+menentukan komposisi representasi \textit{raw} dan \textit{soft}.
+Kedua besaran tersebut memiliki fungsi yang berbeda sehingga
+perubahan nilai $\alpha$ tidak diasumsikan menghasilkan perubahan
+$s(\alpha)$ secara linear.
+
+Analisis interpolasi menghubungkan posisi geometris representasi
+dengan keberhasilan keluaran model pada setiap nilai $\alpha$.
+Untuk setiap kondisi interpolasi, dicatat nilai kedekatan
+geometris dan hasil evaluasi keluaran. Pasangan pengamatan tersebut
+dinyatakan sebagai
+\begin{equation*}
+    \left(
+        s(\alpha),Y^{(\alpha)}
+    \right),
+\end{equation*}
+dengan $Y^{(\alpha)}$ menyatakan indikator keberhasilan keluaran
+pada nilai $\alpha$ yang bersangkutan. Pasangan pengamatan
+tersebut digunakan dalam analisis deskriptif untuk mengamati
+perubahan kinerja model seiring dengan perubahan posisi geometris
+representasi terhadap ruang \textit{embedding} token. Analisis ini
+ditujukan untuk mengidentifikasi pola hubungan antara kedekatan
+geometris dan kinerja keluaran sepanjang interpolasi, tanpa
+mengasumsikan bahwa perubahan pada salah satu besaran secara
+langsung menyebabkan perubahan pada besaran lainnya.

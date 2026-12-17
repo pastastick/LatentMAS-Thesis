@@ -1,0 +1,664 @@
+\chapter{HASIL DAN PEMBAHASAN}
+
+
+\section{Deskripsi Data dan Rancangan Eksperimen}
+\label{sec:deskripsi-data-lingkungan-eksperimental}
+
+Eksperimen menggunakan Qwen3-8B~\ref{tab:m-arsitektur}. Model menggunakan
+\textit{untied embedding}, yaitu matriks \textit{embedding}
+masukan dan keluaran yang tidak berbagi parameter.
+Sistem terdiri atas empat agen yang bekerja secara sekuensial,
+yaitu \textit{planner}, \textit{critic}, \textit{refiner}, dan
+\textit{judger}~\ref{fig:topologi}. Setiap agen memiliki
+\textit{prompt} tersendiri, sedangkan konteks yang diterima agen
+berikutnya berasal dari keluaran agen sebelumnya~\eqref{eq:agent-communication}.
+
+Komunikasi antaragen dievaluasi menggunakan dua medium, yaitu
+teks dan \textit{KV-cache}. Pada medium teks, keluaran agen
+diteruskan sebagai teks untuk menjadi konteks bagi agen berikutnya~\ref{fig:komunikasi-teks}.
+Pada medium \textit{KV-cache}~\ref{fig:kv-agent-transfer}, informasi diteruskan
+melalui pewarisan \textit{key} dan \textit{value} yang
+dihasilkan selama proses internal model~\eqref{eq:kv-cache-inheritance}.
+
+Pada medium \textit{KV-cache}, empat metode penalaran
+laten yang dibandingkan adalah \code{raw}, \code{soft},
+\code{sample}, dan \code{moi}. Setiap metode penalaran laten dibentuk
+melalui mekanisme yang berbeda~\ref{subsec:kerangka-metode-laten}.
+Metode tersebut digunakan dalam proses \textit{latent pass}
+yang mengikuti Persamaan~\eqref{eq:latent-pass-forward}.
+Jumlah maksimum langkah penalaran laten ditetapkan sebesar
+$m_{\max}=10$ untuk setiap agen~\ref{subsec:latent-early-stopping}. Seluruh metode penalaran menggunakan
+normalisasi dengan norma target yang sama~\eqref{eq:latent-common-normalization}.
+
+Eksperimen utama dilaksanakan pada 10 Agustus 2026 menggunakan
+tiga \textit{benchmark}, yaitu GSM8K, ARC-Challenge, dan
+HumanEval+. Ketiga \textit{benchmark} tersebut mencakup tugas
+penalaran matematika, menjawab soal sains pilihan ganda, dan
+menghasilkan kode program~\ref{sec:benchmark}. Sumber data dan
+\textit{split} yang digunakan dalam eksperimen utama disajikan
+pada Tabel~\ref{tab:data-benchmark}.
+
+\begin{table}[H]
+    \centering
+    \caption{Data dan tugas yang digunakan dalam eksperimen utama.}
+    \label{tab:data-benchmark}
+    \small
+    \begin{tabular}{llll}
+        \hline
+        Tugas & Keluarga & Sumber & \textit{Split} \\
+        \hline
+        GSM8K & Matematika & \code{openai/gsm8k} & \code{test} \\
+        ARC-C & Pilihan ganda & \code{allenai/ai2\_arc} & \code{test} \\
+        HumanEval+ & Kode & \code{evalplus/humanevalplus} & \code{test} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Pada ARC-Challenge, label jawaban dikonversikan menjadi huruf
+$a$ hingga $d$ untuk menyesuaikan format evaluasi. Sementara itu,
+keluaran pada HumanEval+ berupa program Python yang dievaluasi
+menggunakan \textit{test harness} berdasarkan \textit{entry point}
+masing-masing soal.
+
+Matriks perlakuan utama terdiri atas empat formulasi representasi
+laten pada medium \textit{KV-cache} dan satu kondisi pembanding
+berbasis teks. Terdapat lima kondisi perlakuan,
+yaitu \code{raw}, \code{soft}, \code{sample}, \code{moi}, dan
+\code{text}. Keempat kondisi pertama menggunakan medium
+\textit{KV-cache} dengan formulasi representasi laten yang
+berbeda, sedangkan kondisi \code{text} menggunakan komunikasi
+berbasis teks tanpa formulasi langkah laten. Rincian kombinasi
+perlakuan dan \textit{benchmark} disajikan pada
+Tabel~\ref{tab:matriks-perlakuan}.
+
+\begin{table}[H]
+    \centering
+    \caption{Matriks perlakuan utama pada tiga \textit{benchmark}.}
+    \label{tab:matriks-perlakuan}
+    \small
+    \begin{tabular}{lccccc}
+        \hline
+        Perlakuan & Medium & Persamaan $\Phi$ & GSM8K & ARC-C & HumanEval+ \\
+        \hline
+        \code{raw}    & \code{kv}   & \code{raw}    & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+        \code{soft}   & \code{kv}   & \code{soft}   & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+        \code{sample} & \code{kv}   & \code{sample} & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+        \code{moi}    & \code{kv}   & \code{moi}    & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+        \code{text}   & \code{text} & ---           & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Komunikasi antaragen dievaluasi menggunakan dua medium, yaitu
+teks dan \textit{KV-cache}. Pada medium teks, keluaran agen
+diteruskan sebagai teks untuk menjadi konteks bagi agen berikutnya~\ref{fig:komunikasi-teks}.
+Kondisi ini merepresentasikan pendekatan komunikasi pada sistem
+multi-agen konvensional dan digunakan sebagai acuan untuk
+menggambarkan kinerja sistem dengan komunikasi berbasis
+\textit{KV-cache}. Pada medium \textit{KV-cache}~\ref{fig:kv-agent-transfer}, informasi diteruskan
+melalui pewarisan \textit{key} dan \textit{value} yang
+dihasilkan selama proses internal model~\eqref{eq:kv-cache-inheritance}.
+
+Selain formulasi representasi laten dan medium komunikasi,
+parameter eksperimen lainnya dijaga tetap pada seluruh kondisi
+perlakuan. Parameter tersebut meliputi suhu pembentukan
+representasi laten, parameter $\beta$ pada MoI, kriteria
+\textit{early stopping}, serta konfigurasi pembangkitan teks.
+Ringkasan konfigurasi eksperimen disajikan pada
+Tabel~\ref{tab:konfigurasi-eksperimen}.
+
+\begin{table}[H]
+    \centering
+    \caption{Konfigurasi tetap eksperimen utama.}
+    \label{tab:konfigurasi-eksperimen}
+    \small
+    \begin{tabular}{ll}
+        \hline
+        Komponen & Nilai \\
+        \hline
+        \textit{Backbone} & Qwen3-8B \\
+        Rantai agen &
+        \textit{planner} $\rightarrow$ \textit{critic}
+        $\rightarrow$ \textit{refiner} $\rightarrow$ \textit{judger} \\
+        Jumlah maksimum langkah laten per agen & $m_{\max}=10$ \\
+        Suhu langkah laten & $T=0{,}7$ \\
+        Parameter MoI & $\beta=1$ \\
+        Kriteria \textit{early stopping} &
+        $\cos(h_{k+1},h_k)>0{,}999$ \\
+        Suhu menghasilkan teks & $T_{\mathrm{gen}}=0{,}6$ \\
+        \textit{Top-p} & $0{,}95$ \\
+        Maksimum token keluaran & $2048$ \\
+        Batas konteks medium \code{text} & $8000$ karakter \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Berdasarkan matriks perlakuan tersebut, terdapat 15 sel
+eksperimen, yaitu lima kondisi perlakuan pada tiga
+\textit{benchmark}. Jumlah soal pada \textit{test split}
+masing-masing \textit{benchmark} adalah 1.319 soal untuk GSM8K,
+1.172 soal untuk ARC-Challenge, dan 164 soal untuk HumanEval+.
+Karena keterbatasan sumber daya komputasi, dipilih 100 soal
+untuk setiap \textit{benchmark}. Pemilihan soal menggunakan
+\textit{sample seed} sebesar 0 agar himpunan soal yang terpilih
+dapat diperoleh kembali secara konsisten ketika eksperimen
+diulang.
+
+Pada setiap \textit{benchmark}, seluruh kondisi perlakuan
+menggunakan himpunan soal yang identik agar hasil evaluasi dapat
+dibandingkan pada basis soal yang sama. Kesamaan himpunan soal
+antar-kondisi diverifikasi menggunakan sidik jari
+(\textit{fingerprint}) yang dibentuk berdasarkan indeks dan teks
+soal. Kondisi yang tidak menggunakan himpunan soal identik
+dikeluarkan dari analisis perbandingan berpasangan.
+
+Evaluasi dilakukan dengan mencatat empat ukuran pada setiap soal,
+yaitu akurasi, \textit{format rate}, jumlah token keluaran, dan
+waktu eksekusi. Akurasi mengukur ketepatan jawaban atau
+keberhasilan penyelesaian tugas, sedangkan \textit{format rate}
+mengukur kesesuaian keluaran terhadap format yang dipersyaratkan.
+Jumlah token keluaran dan waktu eksekusi digunakan untuk
+menggambarkan penggunaan sumber daya selama inferensi.
+
+
+
+\section{Akurasi, Keandalan, dan Efisiensi Inferensi}
+\label{sec:akurasi-keandalan-efisiensi-inferensi}
+
+Evaluasi dilakukan dengan membandingkan akurasi,
+\textit{correct format rate}, jumlah token keluaran, dan
+waktu inferensi pada medium teks dan \textit{KV-cache}.
+Perbandingan akurasi dan biaya inferensi pada ketiga
+\textit{benchmark} disajikan pada
+Gambar~\ref{fig:b4-hasil-utama}, sedangkan nilai akurasi
+dan \textit{correct format rate} dirangkum pada
+Tabel~\ref{tab:akurasi-format}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{build/assets/images/b4_g1_hasil_utama.png}
+    \caption{Perbandingan akurasi, jumlah token keluaran per soal, dan waktu
+    inferensi per soal pada tiga \textit{benchmark}.}
+    \label{fig:b4-hasil-utama}
+\end{figure}
+
+Gambar~\ref{fig:b4-hasil-utama} menunjukkan bahwa akurasi
+metode \textit{KV-cache} relatif dekat dengan medium teks
+pada GSM8K dan ARC-Challenge. Pada GSM8K, medium teks
+menghasilkan akurasi sebesar $0{,}90$, sedangkan
+\texttt{soft}, \texttt{sample}, dan \texttt{moi}
+masing-masing menghasilkan $0{,}88$, $0{,}86$, dan
+$0{,}92$. Pada ARC-Challenge, akurasi medium teks sebesar
+$0{,}93$, sementara \texttt{soft} dan \texttt{sample}
+mencapai $0{,}94$, sedangkan \texttt{moi} menghasilkan
+$0{,}91$.
+
+Perbedaan akurasi lebih besar terlihat pada HumanEval+.
+Medium teks menghasilkan akurasi sebesar $0{,}76$,
+sedangkan \texttt{soft}, \texttt{sample}, dan \texttt{moi}
+masing-masing menghasilkan $0{,}69$, $0{,}74$, dan
+$0{,}72$. Penurunan terbesar terjadi pada \texttt{raw},
+dengan akurasi sebesar $0{,}42$. Hasil ini menunjukkan
+bahwa perbedaan kinerja antarperlakuan bergantung pada
+\textit{benchmark} dan metode yang digunakan.
+
+Selain akurasi, \textit{correct format rate} digunakan
+untuk mengukur kesesuaian keluaran dengan format yang
+dipersyaratkan dalam evaluasi. Hasilnya disajikan pada
+Tabel~\ref{tab:akurasi-format}.
+
+\begin{table}[H]
+    \centering
+    \caption{Akurasi dan \textit{correct format rate} pada masing-masing
+    \textit{benchmark}.}
+    \label{tab:akurasi-format}
+    \small
+    \begin{tabular}{llrrrrr}
+        \hline
+        Tolok ukur & Ukuran & Teks & \texttt{raw} & \texttt{soft}
+        & \texttt{sample} & \texttt{moi} \\
+        \hline
+        GSM8K & Akurasi
+        & 0,90 & 0,83 & 0,88 & 0,86 & \textbf{0,92} \\
+        & \textit{correct format rate}
+        & 1,00 & 0,98 & 1,00 & 0,97 & 1,00 \\
+        \hline
+        ARC-C & Akurasi
+        & 0,93 & 0,89 & \textbf{0,94} & \textbf{0,94} & 0,91 \\
+        & \textit{correct format rate}
+        & 1,00 & 1,00 & 1,00 & 1,00 & 0,98 \\
+        \hline
+        HumanEval+ & Akurasi
+        & 0,76 & 0,42 & 0,69 & \textbf{0,74} & 0,72 \\
+        & \textit{correct format rate}
+        & 1,00 & 1,00 & 0,96 & 1,00 & 1,00 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Berdasarkan Tabel~\ref{tab:akurasi-format},
+\textit{correct format rate} berada pada rentang
+$0{,}96$--$1{,}00$ pada seluruh kondisi perlakuan.
+Perbedaan akurasi tidak secara umum
+disertai oleh kegagalan dalam memenuhi format keluaran.
+Pada HumanEval+, misalnya, \texttt{raw} memiliki
+\textit{correct format rate} sebesar $1{,}00$ meskipun
+akurasinya hanya sebesar $0{,}42$.
+
+Perbandingan biaya inferensi ditinjau berdasarkan jumlah
+token keluaran dan waktu yang diperlukan untuk
+menyelesaikan setiap soal. Hasil pengukuran kedua ukuran
+tersebut disajikan pada Gambar~\ref{fig:b4-hasil-utama}
+dan Tabel~\ref{tab:biaya-inferensi}.
+
+\begin{table}[H]
+    \centering
+    \caption{Jumlah token keluaran dan waktu inferensi per soal.}
+    \label{tab:biaya-inferensi}
+    \small
+    \begin{tabular}{llrrrrr}
+        \hline
+        Tolok ukur & Ukuran & Teks & \texttt{raw} & \texttt{soft}
+        & \texttt{sample} & \texttt{moi} \\
+        \hline
+        GSM8K & Token/soal
+        & 844,7 & 211,5 & 192,3 & 187,4 & 189,8 \\
+        & Detik/soal
+        & 49,2 & 19,7 & 14,5 & 16,5 & 15,9 \\
+        \hline
+        ARC-C & Token/soal
+        & 1081,0 & 219,4 & 154,1 & 145,8 & 145,0 \\
+        & Detik/soal
+        & 76,0 & 20,6 & 14,0 & 13,3 & 15,3 \\
+        \hline
+        HumanEval+ & Token/soal
+        & 997,2 & 176,8 & 121,5 & 126,0 & 121,6 \\
+        & Detik/soal
+        & 69,3 & 17,8 & 11,4 & 12,4 & 14,1 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Tabel~\ref{tab:biaya-inferensi} menunjukkan bahwa seluruh
+metode \textit{KV-cache} menghasilkan jumlah token keluaran
+yang lebih rendah daripada medium teks. Pada GSM8K,
+jumlah token per soal turun dari $844{,}7$ token menjadi
+$187{,}4$--$211{,}5$ token. Pada ARC-Challenge, jumlah
+token turun dari $1081{,}0$ menjadi $145{,}0$--$219{,}4$
+token, sedangkan pada HumanEval+ turun dari $997{,}2$
+menjadi $121{,}5$--$176{,}8$ token.
+
+Pengurangan jumlah token tersebut diikuti oleh waktu
+inferensi yang lebih rendah. Pada GSM8K, waktu inferensi
+turun dari $49{,}2$ detik per soal pada medium teks menjadi
+$14{,}5$--$19{,}7$ detik pada medium \textit{KV-cache}.
+Pada ARC-Challenge, waktu inferensi turun dari $76{,}0$
+menjadi $13{,}3$--$20{,}6$ detik, sedangkan pada
+HumanEval+ turun dari $69{,}3$ menjadi
+$11{,}4$--$17{,}8$ detik.
+
+Perbedaan biaya tersebut berkaitan dengan mekanisme
+komunikasi yang digunakan. Pada medium \textit{KV-cache},
+representasi \textit{key} dan \textit{value} dari posisi
+yang telah diproses dapat digunakan kembali melalui
+mekanisme pembaruan \textit{KV-cache} pada
+Persamaan~\eqref{eq:latent-kvcache-update} dan diwariskan
+kepada agen berikutnya sesuai Persamaan
+\eqref{eq:kv-cache-inheritance}. Komunikasi antaragen tidak memerlukan pembangkitan ulang
+seluruh informasi dalam bentuk teks. Pola ini tercermin
+pada jumlah token keluaran dan waktu inferensi yang lebih
+rendah dibandingkan medium teks.
+
+Efisiensi relatif medium \textit{KV-cache} terhadap medium
+teks selanjutnya dihitung berdasarkan penghematan jumlah
+token keluaran dan percepatan waktu inferensi pada
+\textit{benchmark} yang sama. Hasil perbandingan tersebut
+disajikan pada Tabel~\ref{tab:efisiensi-kv-teks}.
+
+\begin{table}[H]
+    \centering
+    \caption{Efisiensi medium \textit{KV-cache} relatif terhadap medium teks.}
+    \label{tab:efisiensi-kv-teks}
+    \small
+    \begin{tabular}{llrrr}
+        \hline
+        Tolok ukur & Metode & Akurasi &
+        Penghematan \textit{token} & Percepatan \\
+        \hline
+        GSM8K & \texttt{raw}    & 0,83 & 75,0\% & $\times 2,5$ \\
+              & \texttt{soft}   & 0,88 & 77,2\% & $\times 3,4$ \\
+              & \texttt{sample} & 0,86 & 77,8\% & $\times 3,0$ \\
+              & \texttt{moi}    & 0,92 & 77,5\% & $\times 3,1$ \\
+        \hline
+        ARC-C & \texttt{raw}    & 0,89 & 79,7\% & $\times 3,7$ \\
+              & \texttt{soft}   & 0,94 & 85,7\% & $\times 5,4$ \\
+              & \texttt{sample} & 0,94 & 86,5\% & $\times 5,7$ \\
+              & \texttt{moi}    & 0,91 & 86,6\% & $\times 5,0$ \\
+        \hline
+        HumanEval+ & \texttt{raw}    & 0,42 & 82,3\% & $\times 3,9$ \\
+                   & \texttt{soft}   & 0,69 & 87,8\% & $\times 6,1$ \\
+                   & \texttt{sample} & 0,74 & 87,4\% & $\times 5,6$ \\
+                   & \texttt{moi}    & 0,72 & 87,8\% & $\times 4,9$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Berdasarkan Tabel~\ref{tab:efisiensi-kv-teks}, penghematan
+token seluruh metode \textit{KV-cache} berada pada rentang
+$75{,}0\%$--$87{,}8\%$, sedangkan percepatan waktu
+inferensi berada pada rentang $\times 2{,}5$--$\times 6{,}1$.
+Penghematan token terbesar pada GSM8K diperoleh oleh
+\texttt{sample} sebesar $77{,}8\%$, sedangkan percepatan
+terbesar diperoleh oleh \texttt{soft} sebesar
+$\times 3{,}4$. Pada ARC-Challenge, \texttt{moi}
+menghasilkan penghematan token sebesar $86{,}6\%$,
+sementara \texttt{sample} menghasilkan percepatan
+terbesar sebesar $\times 5{,}7$. Pada HumanEval+,
+penghematan token terbesar sebesar $87{,}8\%$ dicapai
+oleh \texttt{soft} dan \texttt{moi}, sedangkan
+\texttt{soft} menghasilkan percepatan terbesar sebesar
+$\times 6{,}1$.
+
+Hubungan antara akurasi dan biaya inferensi ditunjukkan
+melalui analisis Pareto pada Gambar~\ref{fig:b4-pareto}.
+Kedua panel memperlihatkan posisi setiap kondisi
+berdasarkan akurasi terhadap jumlah token keluaran dan
+waktu inferensi per soal.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{build/assets/images/b4_g2_pareto.png}
+    \caption{Hubungan akurasi dengan jumlah \textit{token} keluaran per soal
+    dan waktu inferensi per soal.}
+    \label{fig:b4-pareto}
+\end{figure}
+
+Gambar~\ref{fig:b4-pareto} menunjukkan bahwa kondisi
+\textit{KV-cache} berada pada wilayah biaya inferensi yang
+lebih rendah dibandingkan medium teks. Namun, posisi
+masing-masing metode terhadap akurasi tidak sepenuhnya
+seragam. Pada GSM8K, \texttt{moi} menghasilkan akurasi
+$0{,}92$, lebih tinggi daripada medium teks sebesar
+$0{,}90$, dengan jumlah token dan waktu inferensi yang
+lebih rendah. Pada ARC-Challenge, \texttt{soft} dan
+\texttt{sample} mencapai akurasi $0{,}94$, melampaui
+medium teks sebesar $0{,}93$, sekaligus menggunakan biaya
+inferensi yang lebih rendah.
+
+Pada HumanEval+, medium teks menghasilkan akurasi
+tertinggi sebesar $0{,}76$, sedangkan \texttt{sample}
+mencapai $0{,}74$ dengan jumlah token dan waktu inferensi
+yang lebih rendah. Perbedaan ini menunjukkan adanya
+pertukaran antara akurasi dan biaya inferensi pada
+\textit{benchmark} tersebut. Sebaliknya, \texttt{raw}
+memiliki akurasi sebesar $0{,}42$ meskipun menghasilkan
+penghematan token sebesar $82{,}3\%$ dan percepatan
+sebesar $\times 3{,}9$. Sementara itu, \texttt{moi}
+mencapai akurasi $0{,}72$ dengan penghematan token
+sebesar $87{,}8\%$ dan percepatan sebesar $\times 4{,}9$.
+
+Secara keseluruhan, medium \textit{KV-cache} menghasilkan
+pengurangan jumlah token keluaran dan waktu inferensi
+pada seluruh \textit{benchmark} yang diuji. Akurasi
+metode laten relatif dekat dengan medium teks pada
+GSM8K dan ARC-Challenge, tetapi menunjukkan perbedaan
+yang lebih besar pada HumanEval+. Oleh karena itu,
+efisiensi inferensi perlu dinilai bersama dengan akurasi
+agar pengurangan biaya tidak dipandang sebagai indikator
+kinerja yang berdiri sendiri.
+
+
+
+\section{Karakteristik Geometris Representasi Laten}
+\label{sec:karakteristik-geometris-representasi-laten}
+
+Analisis geometris dilakukan untuk mengetahui kedekatan representasi laten
+yang dihasilkan setiap metode terhadap ruang \textit{input embedding} token.
+Kedekatan tersebut diukur menggunakan nilai maksimum kemiripan kosinus antara
+vektor representasi laten dan seluruh vektor pada matriks \textit{input
+embedding}, sebagaimana didefinisikan pada Persamaan~\eqref{eq:geo-max-cosine}.
+Nilai yang semakin mendekati $1$ menunjukkan bahwa terdapat vektor
+\textit{embedding} token dengan arah yang semakin dekat terhadap representasi
+laten.
+
+\begin{table}[H]
+    \centering
+    \caption{Karakteristik geometris representasi laten berdasarkan kedekatan
+    terhadap \textit{input embedding} token.}
+    \label{tab:geometri-vektor}
+    \small
+    \begin{tabular}{l l c c c}
+        \hline
+        Metode & Vektor yang disisipkan & Konveks &
+        $\max_i\cos$ & Rentang \\
+        \hline
+        \texttt{raw}
+        & $\displaystyle \tau\,\frac{hM}{\lVert hM\rVert}$
+        & tidak & 0,312 & $[0,164;\,0,385]$ \\
+
+        \texttt{soft}
+        & $w=p$
+        & ya & 0,927 & $[0,784;\,1,000]$ \\
+
+        \texttt{sample}
+        & $w=e_y$
+        & ya & 1,000 & $[1,000;\,1,000]$ \\
+
+        \texttt{moi}
+        & $\displaystyle
+        w=
+        \frac{\tilde{H}p+(\beta+1-\tilde{H})e_y}
+        {\beta+1}$
+        & ya & 1,000 & $[1,000;\,1,000]$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Tabel~\ref{tab:geometri-vektor} memperlihatkan perbedaan kedekatan geometris
+antara \texttt{raw} dan tiga metode lainnya. Nilai $\max_i\cos$ pada
+\texttt{raw} sebesar $0{,}312$ dengan rentang $[0{,}164;\,0{,}385]$.
+Sebaliknya, \texttt{soft} mencapai $0{,}927$, sedangkan \texttt{sample} dan
+\texttt{moi} mencapai $1{,}000$. Hasil ini menunjukkan bahwa representasi
+laten yang dihasilkan oleh \texttt{soft}, \texttt{sample}, dan \texttt{moi}
+memiliki kedekatan yang lebih tinggi terhadap \textit{input embedding}
+dibandingkan representasi yang dihasilkan oleh \texttt{raw}.
+
+Perbedaan tersebut berkaitan dengan konstruksi representasi setiap metode.
+Pada \texttt{soft}, bobot representasi berasal dari distribusi probabilitas
+token sebagaimana dijelaskan pada Persamaan~\eqref{eq:latent-token-distribution}.
+Distribusi tersebut berada pada simpleks probabilitas dan membentuk kombinasi
+konveks dari vektor \textit{embedding} token, sebagaimana dijelaskan pada
+Persamaan~\eqref{eq:simplekskombinasikonveks}. Sifat serupa berlaku pada
+\texttt{sample}, yang menggunakan vektor \textit{one-hot} sebagai bobot
+kombinasi. Karena representasi laten yang dihasilkan \texttt{sample} berimpit
+dengan vektor \textit{embedding} token terpilih, nilai kemiripan maksimumnya
+mencapai $1{,}000$.
+
+Pada \texttt{moi}, bobot representasi diperoleh melalui kombinasi distribusi
+probabilitas token dan informasi token hasil \textit{sampling}. Pembentukan
+bobot tersebut mengikuti Persamaan~\eqref{eq:moi-weight}. Nilai kemiripan
+maksimum sebesar $1{,}000$ menunjukkan bahwa pada konfigurasi yang diamati
+terdapat vektor \textit{embedding} yang memiliki arah berimpit dengan
+representasi laten \texttt{moi}. Hasil ini merupakan temuan empiris dan bukan
+konsekuensi umum dari sifat kombinasi konveks.
+
+Sebaliknya, \texttt{raw} membentuk representasi laten melalui transformasi
+langsung terhadap \textit{hidden state} menggunakan matriks penyelarasan,
+sebagaimana dijelaskan pada Persamaan~\eqref{eq:raw-alignment-objective}.
+Representasi yang dihasilkan tidak dibatasi sebagai kombinasi konveks dari
+\textit{embedding} token. Nilai kemiripan maksimum yang lebih rendah
+menunjukkan bahwa arah representasi laten \texttt{raw} cenderung lebih jauh
+dari arah vektor pada ruang \textit{input embedding}. Pola tersebut juga
+terlihat pada Gambar~\ref{fig:b4-geometri}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{build/assets/images/b4_g3_geometri.png}
+    \caption{Kedekatan geometris representasi laten terhadap
+    \textit{input embedding} token.}
+    \label{fig:b4-geometri}
+\end{figure}
+
+Untuk memeriksa karakteristik transformasi pada \texttt{raw}, dilakukan
+pengukuran tambahan terhadap matriks transformasi $M$. Jarak relatif
+transformasi terhadap matriks identitas diperoleh sebesar
+
+\begin{equation*}
+    \frac{\lVert M-I\rVert_F}{\lVert I\rVert_F}
+    =
+    1{,}04.
+\end{equation*}
+
+Nilai tersebut menunjukkan bahwa perbedaan antara $M$ dan matriks identitas
+$I$ sedikit lebih besar daripada norma matriks identitas. 
+$M$ tidak dapat dianggap dekat dengan matriks identitas berdasarkan ukuran
+ini. Hasil tersebut sejalan dengan rata-rata kemiripan arah antara $h$ dan
+$hM$ sebesar
+
+\begin{equation*}
+    \overline{\cos(h,hM)}
+    =
+    0{,}0112.
+\end{equation*}
+
+Nilai yang mendekati nol menunjukkan bahwa $hM$ secara rata-rata tidak lagi
+searah dengan $h$. Kedua hasil ini menunjukkan bahwa transformasi pada
+\texttt{raw} mengubah arah representasi, bukan sekadar mengubah skalanya.
+
+Selain itu, rata-rata kemiripan antara \textit{input embedding} dan
+\textit{output embedding} pada indeks yang sama diperoleh sebesar
+
+\begin{equation*}
+    \overline{
+    \cos\left(
+    W_{\mathrm{in}}[i],W_{\mathrm{out}}[i]
+    \right)
+    }
+    =
+    0{,}0041.
+\end{equation*}
+
+Nilai tersebut menunjukkan bahwa \textit{input embedding} dan
+\textit{output embedding} pada indeks yang sama memiliki kesamaan arah
+yang sangat rendah.
+
+Secara keseluruhan, hasil pengukuran menunjukkan adanya perbedaan karakteristik
+geometris antara representasi laten \texttt{raw} dan representasi laten dari
+metode lainnya. Representasi laten \texttt{soft}, \texttt{sample}, dan
+\texttt{moi} memiliki kedekatan yang lebih tinggi terhadap ruang
+\textit{input embedding}, sedangkan representasi laten \texttt{raw} memiliki
+kedekatan yang lebih rendah. Temuan ini menjadi dasar untuk menguji hubungan
+antara karakteristik geometris representasi laten dan akurasi melalui
+eksperimen interpolasi pada Subbab~\ref{sec:hubungan-geometris-akurasi}.
+
+
+
+\section{Hubungan Geometris dan Akurasi}
+\label{sec:hubungan-geometris-akurasi}
+
+Hasil pada Subbab~\ref{sec:karakteristik-geometris-representasi-laten}
+menunjukkan adanya perbedaan kedekatan geometris antara representasi laten
+yang dihasilkan metode \texttt{raw} dan metode lainnya terhadap
+\textit{input embedding} token. Untuk mengamati keterkaitan antara perubahan
+kedekatan geometris dan akurasi, dilakukan eksperimen interpolasi dari
+representasi \texttt{raw} menuju \texttt{soft}. Eksperimen ini digunakan
+untuk mengamati perubahan akurasi ketika representasi laten \texttt{raw}
+secara bertahap digeser menuju representasi laten \texttt{soft}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{build/assets/images/b4_g6_ambang.png}
+    \caption{Hubungan kedekatan geometris dengan akurasi HumanEval+ pada
+    sumbu interpolasi dari \texttt{raw} menuju \texttt{soft}.}
+    \label{fig:ambang-geometri}
+\end{figure}
+
+Pembentukan representasi hasil interpolasi mengikuti Persamaan
+~\eqref{eq:m-interp-u}, kemudian dinormalisasi menggunakan Persamaan
+~\eqref{eq:m-interp}. $\alpha=0$ merepresentasikan kondisi
+\texttt{raw}, sedangkan $\alpha=1$ merepresentasikan kondisi \texttt{soft},
+sesuai dengan titik ujung interpolasi pada Persamaan
+~\eqref{eq:m-interp-endpoints}.
+
+
+Hasil interpolasi disajikan pada Gambar~\ref{fig:ambang-geometri} dan
+Tabel~\ref{tab:b4-ambang}. Kedekatan geometris setiap representasi hasil
+interpolasi diukur menggunakan Persamaan~\eqref{eq:geo-max-cosine}, yaitu
+nilai maksimum kemiripan kosinus terhadap seluruh \textit{input embedding}
+token. Semakin besar nilainya, semakin dekat arah representasi laten
+terhadap salah satu vektor \textit{embedding} token.
+
+\input{build/assets/tables/b4_ambang}
+
+Berdasarkan Tabel~\ref{tab:b4-ambang}, pada $\alpha=0$, representasi
+\texttt{raw} memiliki kedekatan geometris sebesar $0{,}312$ dan akurasi
+HumanEval+ sebesar $0{,}42$. Ketika $\alpha$ dinaikkan menjadi $0{,}25$,
+kedekatan geometris meningkat menjadi $0{,}452$, tetapi akurasi justru turun
+menjadi $0{,}28$. Peningkatan kedekatan geometris pada
+tahap awal interpolasi tidak langsung diikuti oleh peningkatan akurasi.
+
+Perubahan yang lebih jelas terlihat mulai dari $\alpha=0{,}50$. Pada nilai
+tersebut, kedekatan geometris meningkat menjadi $0{,}720$ dan akurasi naik
+menjadi $0{,}68$. Selanjutnya, pada $\alpha=0{,}75$, kedekatan geometris
+mencapai $0{,}924$ dengan akurasi $0{,}69$. Pada $\alpha=1$, kedekatan
+geometris hanya meningkat sedikit menjadi $0{,}927$, sedangkan akurasi tetap
+sebesar $0{,}69$.
+
+Pola tersebut menunjukkan bahwa perubahan akurasi tidak mengikuti perubahan
+kedekatan geometris secara linear. Pada tahap awal, kenaikan kedekatan dari
+$0{,}312$ menjadi $0{,}452$ justru disertai penurunan akurasi. Sebaliknya,
+setelah kedekatan mencapai $0{,}720$, akurasi meningkat dari $0{,}28$ menjadi
+$0{,}68$ dan kemudian berada pada kisaran $0{,}68$--$0{,}69$. Pada tingkat
+kedekatan sekitar $0{,}92$, peningkatan kedekatan lebih lanjut tidak lagi
+diikuti perubahan akurasi yang terlihat.
+
+Hasil interpolasi menunjukkan adanya keterkaitan antara karakteristik
+geometris representasi laten dan akurasi HumanEval+. Perubahan akurasi yang
+lebih besar muncul ketika representasi bergerak dari kondisi \texttt{raw}
+menuju \texttt{soft}, terutama ketika kedekatan geometris mencapai nilai
+sekitar $0{,}72$. Pola ini mendukung dugaan bahwa ketidakselarasan geometris
+representasi \texttt{raw} terhadap ruang \textit{input embedding} berkaitan
+dengan kinerjanya pada HumanEval+. Namun, hasil eksperimen ini belum cukup
+untuk menyimpulkan bahwa kedekatan geometris merupakan penyebab langsung
+perubahan akurasi.
+
+
+
+\section{Kinerja Metode Laten}
+\label{sec:kinerja-metode-laten}
+
+Selain akurasi dan efisiensi inferensi, fidelitas keluaran juga diperiksa
+melalui kemunculan jawaban yang mengandung aksara non-Latin. Hasil pada
+Tabel~\ref{tab:b4-korupsi} menunjukkan bahwa \texttt{raw} menghasilkan enam
+kejadian, sedangkan \texttt{sample} tidak menghasilkan kejadian tersebut.
+Pada \texttt{soft} dan \texttt{moi}, masing-masing hanya ditemukan satu
+kejadian. Hasil ini menunjukkan bahwa perbedaan kinerja antarmetode juga
+terlihat pada fidelitas keluaran yang dihasilkan.
+
+\input{build/assets/tables/b4_korupsi}
+
+Untuk mengevaluasi kinerja setiap metode secara keseluruhan, akurasi,
+jumlah \textit{token}, waktu inferensi, dan fidelitas keluaran dirangkum
+pada Tabel~\ref{tab:b4-ringkas}.
+
+\input{build/assets/tables/b4_ringkas}
+
+Berdasarkan Tabel~\ref{tab:b4-ringkas}, acuan teks menghasilkan akurasi rerata
+sebesar $0{,}863$ dengan kebutuhan $974{,}3$ \textit{token} dan waktu
+inferensi $64{,}8$ detik per soal. Sementara itu, \texttt{moi} menghasilkan
+akurasi rerata sebesar $0{,}850$ dengan kebutuhan hanya $152{,}1$
+\textit{token} dan waktu inferensi $15{,}1$ detik per soal. Dibandingkan
+dengan acuan teks, \texttt{moi} mengurangi jumlah \textit{token} sekitar
+$84{,}4\%$ dan waktu inferensi sekitar $76{,}7\%$, dengan selisih akurasi
+rerata sebesar $0{,}013$.
+
+Di antara metode penalaran laten yang diuji, \texttt{moi} menghasilkan akurasi rerata
+tertinggi, yaitu $0{,}850$, diikuti oleh \texttt{sample} sebesar $0{,}847$,
+\texttt{soft} sebesar $0{,}837$, dan \texttt{raw} sebesar $0{,}713$.
+Selain itu, \texttt{moi} menggunakan jumlah \textit{token} paling sedikit,
+yaitu $152{,}1$ per soal, serta hanya menghasilkan satu kejadian keluaran
+beraksara non-Latin. Hasil tersebut menunjukkan bahwa \texttt{moi}
+memberikan keseimbangan terbaik di antara metode penalaran laten yang diuji dalam
+mempertahankan akurasi, mengurangi biaya inferensi, dan menjaga fidelitas
+keluaran.
+

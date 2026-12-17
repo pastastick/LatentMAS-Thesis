@@ -1,0 +1,30 @@
+\textit{Multi-Agent System} (MAS) berbasis \textit{Large Language Model}
+(LLM) umumnya menggunakan teks sebagai medium komunikasi antaragen.
+Sebagai alternatif, komunikasi berbasis ruang laten melalui
+\textit{key-value cache} (KV-cache) memungkinkan pertukaran informasi
+dalam bentuk representasi internal model tanpa harus dikonversi menjadi
+teks. Penelitian ini bertujuan mengevaluasi efisiensi komunikasi
+berbasis KV-cache serta membandingkan metode \textit{Mixture of Inputs}
+(MoI) dengan tiga formulasi penalaran laten lainnya, yaitu
+\textit{raw}, \textit{soft}, dan \textit{sample}. MoI menggunakan
+pendekatan Bayesian untuk membentuk representasi masukan berdasarkan
+bobot posterior. Eksperimen dilakukan menggunakan model
+\textit{open-weight} Qwen3-8B dalam sistem multi-agen sekuensial yang
+terdiri atas \textit{planner}, \textit{critic}, \textit{refiner}, dan
+\textit{judger}. Evaluasi menggunakan tiga \textit{benchmark}, yaitu
+GSM8K, ARC-Challenge, dan HumanEval+.
+Kinerja diukur berdasarkan akurasi, \textit{correct format rate},
+jumlah token keluaran, dan waktu inferensi. Penelitian ini juga
+mencakup analisis geometris representasi laten dan eksperimen
+interpolasi antara \textit{raw} dan \textit{soft}.
+Hasil penelitian menunjukkan bahwa KV-cache mengurangi penggunaan
+token sebesar 75,0\%--87,8\% dan menghasilkan inferensi 2,5--6,1 kali
+lebih cepat dibandingkan medium teks. Di antara metode penalaran
+laten, MoI menghasilkan akurasi rerata tertinggi sebesar 0,850 dan
+jumlah token keluaran paling sedikit, yaitu 152,1 token per soal.
+Analisis geometris menunjukkan
+kedekatan representasi \textit{soft}, \textit{sample}, dan MoI yang
+lebih tinggi terhadap ruang \textit{input embedding} token
+dibandingkan \textit{raw}. Eksperimen interpolasi juga menunjukkan
+adanya hubungan antara kedekatan geometris dan akurasi, meskipun
+hubungan tersebut tidak bersifat linear.
