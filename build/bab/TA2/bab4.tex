@@ -152,13 +152,19 @@ antar-kondisi diverifikasi menggunakan sidik jari
 soal. Kondisi yang tidak menggunakan himpunan soal identik
 dikeluarkan dari analisis perbandingan berpasangan.
 
-Evaluasi dilakukan dengan mencatat empat ukuran pada setiap soal,
-yaitu akurasi, \textit{format rate}, jumlah token keluaran, dan
-waktu eksekusi. Akurasi mengukur ketepatan jawaban atau
-keberhasilan penyelesaian tugas, sedangkan \textit{format rate}
-mengukur kesesuaian keluaran terhadap format yang dipersyaratkan.
-Jumlah token keluaran dan waktu eksekusi digunakan untuk
-menggambarkan penggunaan sumber daya selama inferensi.
+
+Evaluasi dilakukan menggunakan tiga kelompok metrik, yaitu
+akurasi, \textit{format rate}, dan biaya komputasi. Akurasi
+mengukur ketepatan jawaban atau keberhasilan penyelesaian tugas.
+Khusus pada HumanEval+, akurasi dinyatakan menggunakan
+\textit{pass@1}, karena setiap soal hanya menghasilkan satu
+sampel kode. \textit{Format rate} mengukur kesesuaian keluaran
+terhadap format yang dipersyaratkan. Sementara itu, biaya
+komputasi diukur melalui jumlah token masukan, jumlah token
+keluaran, dan waktu eksekusi. Ketiga kelompok metrik tersebut
+digunakan untuk membandingkan kualitas keluaran dan kebutuhan
+sumber daya komputasi antarkondisi perlakuan.
+
 
 
 
@@ -215,7 +221,7 @@ Tabel~\ref{tab:akurasi-format}.
     \small
     \begin{tabular}{llrrrrr}
         \hline
-        Tolok ukur & Ukuran & Teks & \texttt{raw} & \texttt{soft}
+        \textit{benchmark} & Ukuran & Teks & \texttt{raw} & \texttt{soft}
         & \texttt{sample} & \texttt{moi} \\
         \hline
         GSM8K & Akurasi
@@ -258,7 +264,7 @@ dan Tabel~\ref{tab:biaya-inferensi}.
     \small
     \begin{tabular}{llrrrrr}
         \hline
-        Tolok ukur & Ukuran & Teks & \texttt{raw} & \texttt{soft}
+        \textit{benchmark} & Ukuran & Teks & \texttt{raw} & \texttt{soft}
         & \texttt{sample} & \texttt{moi} \\
         \hline
         GSM8K & Token/soal
@@ -322,7 +328,7 @@ disajikan pada Tabel~\ref{tab:efisiensi-kv-teks}.
     \small
     \begin{tabular}{llrrr}
         \hline
-        Tolok ukur & Metode & Akurasi &
+        \textit{benchmark} & Metode & Akurasi &
         Penghematan \textit{token} & Percepatan \\
         \hline
         GSM8K & \texttt{raw}    & 0,83 & 75,0\% & $\times 2,5$ \\
@@ -433,63 +439,93 @@ laten.
         $\max_i\cos$ & Rentang \\
         \hline
         \texttt{raw}
-        & $\displaystyle \tau\,\frac{hM}{\lVert hM\rVert}$
-        & tidak & 0,312 & $[0,164;\,0,385]$ \\
+        & $\displaystyle
+        \tau\,\frac{\bm{W}_a^\top\bm{h}}
+        {\lVert \bm{W}_a^\top\bm{h}\rVert}$
+        & tidak & 0,3120 & $[0,1636;\,0,3845]$ \\
 
         \texttt{soft}
         & $w=p$
-        & ya & 0,927 & $[0,784;\,1,000]$ \\
+        & ya & 0,9269 & $[0,7842;\,1,0000]$ \\
 
         \texttt{sample}
         & $w=e_y$
-        & ya & 1,000 & $[1,000;\,1,000]$ \\
+        & ya & 1,0000 & $[1,0000;\,1,0000]$ \\
 
         \texttt{moi}
         & $\displaystyle
         w=
         \frac{\tilde{H}p+(\beta+1-\tilde{H})e_y}
         {\beta+1}$
-        & ya & 1,000 & $[1,000;\,1,000]$ \\
+        & ya & 1,0000 & $[0,9998;\,1,0000]$ \\
         \hline
     \end{tabular}
 \end{table}
 
-Tabel~\ref{tab:geometri-vektor} memperlihatkan perbedaan kedekatan geometris
-antara \texttt{raw} dan tiga metode lainnya. Nilai $\max_i\cos$ pada
-\texttt{raw} sebesar $0{,}312$ dengan rentang $[0{,}164;\,0{,}385]$.
-Sebaliknya, \texttt{soft} mencapai $0{,}927$, sedangkan \texttt{sample} dan
-\texttt{moi} mencapai $1{,}000$. Hasil ini menunjukkan bahwa representasi
-laten yang dihasilkan oleh \texttt{soft}, \texttt{sample}, dan \texttt{moi}
-memiliki kedekatan yang lebih tinggi terhadap \textit{input embedding}
-dibandingkan representasi yang dihasilkan oleh \texttt{raw}.
+Tabel~\ref{tab:geometri-vektor} memperlihatkan perbedaan nilai
+kemiripan kosinus maksimum antara representasi laten dari setiap metode
+terhadap seluruh vektor pada matriks \textit{input embedding}.
+Pada \texttt{raw}, nilai rata-rata $\max_i\cos$ sebesar $0{,}3120$.
+Sementara itu, \texttt{soft}, \texttt{sample}, dan \texttt{moi}
+masing-masing menghasilkan nilai rata-rata sebesar $0{,}9269$,
+$1{,}0000$, dan $1{,}0000$. Hasil ini menunjukkan bahwa, pada
+pengukuran yang dilakukan, representasi laten dari ketiga metode
+tersebut memiliki kemiripan kosinus maksimum yang lebih tinggi
+terhadap vektor \textit{input embedding} dibandingkan dengan
+representasi laten \texttt{raw}.
 
 Perbedaan tersebut berkaitan dengan konstruksi representasi setiap metode.
 Pada \texttt{soft}, bobot representasi berasal dari distribusi probabilitas
 token sebagaimana dijelaskan pada Persamaan~\eqref{eq:latent-token-distribution}.
 Distribusi tersebut berada pada simpleks probabilitas dan membentuk kombinasi
 konveks dari vektor \textit{embedding} token, sebagaimana dijelaskan pada
-Persamaan~\eqref{eq:simplekskombinasikonveks}. Sifat serupa berlaku pada
-\texttt{sample}, yang menggunakan vektor \textit{one-hot} sebagai bobot
-kombinasi. Karena representasi laten yang dihasilkan \texttt{sample} berimpit
-dengan vektor \textit{embedding} token terpilih, nilai kemiripan maksimumnya
-mencapai $1{,}000$.
+Persamaan~\eqref{eq:simplekskombinasikonveks}.
+
+Sifat serupa berlaku pada \texttt{sample}, yang menggunakan vektor
+\textit{one-hot} sebagai bobot kombinasi. Dengan demikian, representasi
+laten yang dihasilkan merupakan vektor \textit{embedding} dari token
+terpilih. Normalisasi yang diterapkan tidak mengubah arah vektor tersebut.
+Oleh karena itu, nilai kemiripan kosinus maksimumnya mencapai $1{,}0000$
+sebagai konsekuensi langsung dari konstruksi metode, bukan sebagai temuan
+empiris yang berdiri sendiri.
 
 Pada \texttt{moi}, bobot representasi diperoleh melalui kombinasi distribusi
 probabilitas token dan informasi token hasil \textit{sampling}. Pembentukan
-bobot tersebut mengikuti Persamaan~\eqref{eq:moi-weight}. Nilai kemiripan
-maksimum sebesar $1{,}000$ menunjukkan bahwa pada konfigurasi yang diamati
-terdapat vektor \textit{embedding} yang memiliki arah berimpit dengan
-representasi laten \texttt{moi}. Hasil ini merupakan temuan empiris dan bukan
-konsekuensi umum dari sifat kombinasi konveks.
+bobot tersebut mengikuti Persamaan~\eqref{eq:moi-weight}. Dengan parameter
+$\beta=1$, bobot token hasil sampling memenuhi
 
-Sebaliknya, \texttt{raw} membentuk representasi laten melalui transformasi
-langsung terhadap \textit{hidden state} menggunakan matriks penyelarasan,
-sebagaimana dijelaskan pada Persamaan~\eqref{eq:raw-alignment-objective}.
-Representasi yang dihasilkan tidak dibatasi sebagai kombinasi konveks dari
-\textit{embedding} token. Nilai kemiripan maksimum yang lebih rendah
-menunjukkan bahwa arah representasi laten \texttt{raw} cenderung lebih jauh
-dari arah vektor pada ruang \textit{input embedding}. Pola tersebut juga
-terlihat pada Gambar~\ref{fig:b4-geometri}.
+\[
+w_y
+=
+\frac{\tilde{H}p_y+(2-\tilde{H})}{2}
+\geq
+\frac{2-\tilde{H}}{2}
+\geq \frac{1}{2},
+\]
+
+dengan $\tilde{H}\in[0,1]$ merupakan entropi ternormalisasi dan $p_y$
+merupakan probabilitas token yang terpilih. Batas tersebut menunjukkan
+bahwa token hasil sampling selalu memperoleh bobot minimal sebesar
+$\frac{1}{2}$. Akibatnya, representasi laten \texttt{moi} memiliki
+kontribusi kuat dari \textit{embedding} token terpilih, sehingga nilai
+kemiripan geometrisnya cenderung mendekati $1$. Pada pengukuran yang
+dilakukan, nilai $\max_i\cos$ \texttt{moi} memiliki rentang
+$[0{,}9998;\,1{,}0000]$. Kedekatan yang tinggi tersebut
+sebagian besar berkaitan dengan konstruksi bobot metode dan tidak dapat
+dianggap sebagai konsekuensi umum dari sifat kombinasi konveks.
+
+
+Sebaliknya, \texttt{raw} membentuk representasi laten melalui
+transformasi langsung terhadap \textit{hidden state} menggunakan
+matriks penyelarasan $\bm{W}_a$, sebagaimana dijelaskan pada
+Persamaan~\eqref{eq:raw-alignment-objective}.
+Representasi yang dihasilkan tidak dibatasi sebagai kombinasi
+konveks dari vektor \textit{embedding} token. Nilai kemiripan
+kosinus maksimum sebesar $0{,}3120$ menunjukkan bahwa, pada
+pengukuran ini, arah representasi laten \texttt{raw} memiliki
+kemiripan yang lebih rendah terhadap seluruh vektor pada ruang
+\textit{input embedding} dibandingkan dengan metode lainnya.
+Pola tersebut juga terlihat pada Gambar~\ref{fig:b4-geometri}.
 
 \begin{figure}[H]
     \centering
@@ -499,58 +535,79 @@ terlihat pada Gambar~\ref{fig:b4-geometri}.
     \label{fig:b4-geometri}
 \end{figure}
 
-Untuk memeriksa karakteristik transformasi pada \texttt{raw}, dilakukan
-pengukuran tambahan terhadap matriks transformasi $M$. Jarak relatif
-transformasi terhadap matriks identitas diperoleh sebesar
+Untuk memeriksa karakteristik transformasi pada \texttt{raw},
+dilakukan pengukuran tambahan terhadap matriks penyelarasan
+$\bm{W}_a$. Jarak relatif matriks tersebut terhadap matriks
+identitas diperoleh sebesar
 
 \begin{equation*}
-    \frac{\lVert M-I\rVert_F}{\lVert I\rVert_F}
+    \frac{\lVert \bm{W}_a-I\rVert_F}{\lVert I\rVert_F}
     =
     1{,}04.
 \end{equation*}
 
-Nilai tersebut menunjukkan bahwa perbedaan antara $M$ dan matriks identitas
-$I$ sedikit lebih besar daripada norma matriks identitas. 
-$M$ tidak dapat dianggap dekat dengan matriks identitas berdasarkan ukuran
-ini. Hasil tersebut sejalan dengan rata-rata kemiripan arah antara $h$ dan
-$hM$ sebesar
+Nilai tersebut menunjukkan bahwa norma selisih antara
+$\bm{W}_a$ dan matriks identitas lebih besar daripada norma
+matriks identitas. Dengan demikian, berdasarkan ukuran jarak
+relatif tersebut, matriks penyelarasan yang diperoleh tidak
+dapat dianggap mendekati matriks identitas.
 
-\begin{equation*}
-    \overline{\cos(h,hM)}
-    =
-    0{,}0112.
-\end{equation*}
-
-Nilai yang mendekati nol menunjukkan bahwa $hM$ secara rata-rata tidak lagi
-searah dengan $h$. Kedua hasil ini menunjukkan bahwa transformasi pada
-\texttt{raw} mengubah arah representasi, bukan sekadar mengubah skalanya.
-
-Selain itu, rata-rata kemiripan antara \textit{input embedding} dan
-\textit{output embedding} pada indeks yang sama diperoleh sebesar
+Pengukuran tambahan dilakukan terhadap kemiripan kosinus
+antara \textit{hidden state} awal dan hasil transformasinya,
+yaitu
 
 \begin{equation*}
     \overline{
     \cos\left(
-    W_{\mathrm{in}}[i],W_{\mathrm{out}}[i]
+    \bm{h},\bm{W}_a^\top\bm{h}
+    \right)
+    }
+    =
+    0{,}0112.
+\end{equation*}
+
+Kedua vektor tersebut memiliki dimensi yang sama sehingga
+kemiripan kosinusnya dapat dihitung. Namun, keduanya merepresentasikan
+hasil pada ruang yang berbeda, yaitu ruang \textit{hidden state}
+dan ruang \textit{input embedding}. Oleh karena itu, nilai tersebut
+diinterpretasikan secara terbatas sebagai ukuran perubahan arah
+secara numerik setelah transformasi, bukan sebagai ukuran keselarasan
+semantik antara kedua ruang. Nilai yang diperoleh menunjukkan bahwa
+arah kedua vektor tersebut memiliki kemiripan kosinus yang mendekati
+nol pada pengukuran yang dilakukan.
+
+
+Selain itu, dilakukan pengukuran rata-rata kemiripan kosinus
+antara \textit{input embedding} dan \textit{output embedding}
+pada indeks token yang sama. Hasil pengukuran diperoleh sebesar
+
+\begin{equation*}
+    \overline{
+    \cos\left(
+    \bm{W}_{\mathrm{in}}[i],
+    \bm{W}_{\mathrm{out}}[i]
     \right)
     }
     =
     0{,}0041.
 \end{equation*}
 
-Nilai tersebut menunjukkan bahwa \textit{input embedding} dan
-\textit{output embedding} pada indeks yang sama memiliki kesamaan arah
-yang sangat rendah.
+Nilai tersebut menunjukkan bahwa vektor \textit{input embedding}
+dan \textit{output embedding} pada indeks yang sama memiliki
+kemiripan kosinus yang mendekati nol. Hasil ini menggambarkan
+perbedaan arah kedua vektor berdasarkan pengukuran kosinus,
+tanpa menyimpulkan kesamaan atau perbedaan makna representasi
+keduanya.
 
-Secara keseluruhan, hasil pengukuran menunjukkan adanya perbedaan karakteristik
-geometris antara representasi laten \texttt{raw} dan representasi laten dari
-metode lainnya. Representasi laten \texttt{soft}, \texttt{sample}, dan
-\texttt{moi} memiliki kedekatan yang lebih tinggi terhadap ruang
-\textit{input embedding}, sedangkan representasi laten \texttt{raw} memiliki
-kedekatan yang lebih rendah. Temuan ini menjadi dasar untuk menguji hubungan
-antara karakteristik geometris representasi laten dan akurasi melalui
+Secara keseluruhan, hasil pengukuran menunjukkan adanya perbedaan
+karakteristik geometris antara representasi laten \texttt{raw}
+dan metode lainnya. Pada pengukuran yang dilakukan, representasi
+laten \texttt{soft}, \texttt{sample}, dan \texttt{moi} menghasilkan
+nilai kemiripan kosinus maksimum yang lebih tinggi terhadap ruang
+\textit{input embedding} dibandingkan dengan \texttt{raw}.
+Perbedaan ini menjadi dasar untuk menguji hubungan antara
+karakteristik geometris representasi laten dan akurasi melalui
 eksperimen interpolasi pada Subbab~\ref{sec:hubungan-geometris-akurasi}.
-
 
 
 \section{Hubungan Geometris dan Akurasi}
@@ -559,11 +616,12 @@ eksperimen interpolasi pada Subbab~\ref{sec:hubungan-geometris-akurasi}.
 Hasil pada Subbab~\ref{sec:karakteristik-geometris-representasi-laten}
 menunjukkan adanya perbedaan kedekatan geometris antara representasi laten
 yang dihasilkan metode \texttt{raw} dan metode lainnya terhadap
-\textit{input embedding} token. Untuk mengamati keterkaitan antara perubahan
-kedekatan geometris dan akurasi, dilakukan eksperimen interpolasi dari
-representasi \texttt{raw} menuju \texttt{soft}. Eksperimen ini digunakan
-untuk mengamati perubahan akurasi ketika representasi laten \texttt{raw}
-secara bertahap digeser menuju representasi laten \texttt{soft}.
+\textit{input embedding} token. Untuk mengamati bagaimana perubahan
+kedekatan geometris berkaitan dengan akurasi, dilakukan eksperimen
+interpolasi dari representasi \texttt{raw} menuju \texttt{soft}.
+Eksperimen ini mengamati perubahan akurasi seiring dengan pergeseran
+representasi laten \texttt{raw} secara bertahap menuju representasi
+laten \texttt{soft}.
 
 \begin{figure}[htbp]
     \centering
@@ -574,53 +632,55 @@ secara bertahap digeser menuju representasi laten \texttt{soft}.
 \end{figure}
 
 Pembentukan representasi hasil interpolasi mengikuti Persamaan
-~\eqref{eq:m-interp-u}, kemudian dinormalisasi menggunakan Persamaan
-~\eqref{eq:m-interp}. $\alpha=0$ merepresentasikan kondisi
+\eqref{eq:m-interp-u}, kemudian dinormalisasi menggunakan Persamaan
+\eqref{eq:m-interp}. Nilai $\alpha=0$ merepresentasikan kondisi
 \texttt{raw}, sedangkan $\alpha=1$ merepresentasikan kondisi \texttt{soft},
 sesuai dengan titik ujung interpolasi pada Persamaan
-~\eqref{eq:m-interp-endpoints}.
-
+\eqref{eq:m-interp-endpoints}.
 
 Hasil interpolasi disajikan pada Gambar~\ref{fig:ambang-geometri} dan
 Tabel~\ref{tab:b4-ambang}. Kedekatan geometris setiap representasi hasil
 interpolasi diukur menggunakan Persamaan~\eqref{eq:geo-max-cosine}, yaitu
 nilai maksimum kemiripan kosinus terhadap seluruh \textit{input embedding}
-token. Semakin besar nilainya, semakin dekat arah representasi laten
-terhadap salah satu vektor \textit{embedding} token.
+token. Nilai yang semakin besar menunjukkan bahwa arah representasi laten
+semakin dekat dengan arah salah satu vektor \textit{embedding} token.
 
 \input{build/assets/tables/b4_ambang}
 
 Berdasarkan Tabel~\ref{tab:b4-ambang}, pada $\alpha=0$, representasi
 \texttt{raw} memiliki kedekatan geometris sebesar $0{,}312$ dan akurasi
 HumanEval+ sebesar $0{,}42$. Ketika $\alpha$ dinaikkan menjadi $0{,}25$,
-kedekatan geometris meningkat menjadi $0{,}452$, tetapi akurasi justru turun
-menjadi $0{,}28$. Peningkatan kedekatan geometris pada
-tahap awal interpolasi tidak langsung diikuti oleh peningkatan akurasi.
+kedekatan geometris meningkat menjadi $0{,}452$, tetapi akurasi justru
+menurun menjadi $0{,}28$. Hasil ini menunjukkan bahwa peningkatan
+kedekatan geometris pada tahap awal interpolasi belum tentu diikuti
+oleh peningkatan akurasi.
 
-Perubahan yang lebih jelas terlihat mulai dari $\alpha=0{,}50$. Pada nilai
-tersebut, kedekatan geometris meningkat menjadi $0{,}720$ dan akurasi naik
-menjadi $0{,}68$. Selanjutnya, pada $\alpha=0{,}75$, kedekatan geometris
-mencapai $0{,}924$ dengan akurasi $0{,}69$. Pada $\alpha=1$, kedekatan
-geometris hanya meningkat sedikit menjadi $0{,}927$, sedangkan akurasi tetap
-sebesar $0{,}69$.
+Perubahan yang lebih besar terlihat pada $\alpha=0{,}50$. Pada nilai
+tersebut, kedekatan geometris meningkat menjadi $0{,}720$ dan akurasi
+naik menjadi $0{,}68$. Selanjutnya, pada $\alpha=0{,}75$, kedekatan
+geometris mencapai $0{,}924$ dengan akurasi sebesar $0{,}69$. Ketika
+$\alpha$ mencapai $1$, kedekatan geometris hanya meningkat sedikit
+menjadi $0{,}927$, sementara akurasi tetap sebesar $0{,}69$.
 
-Pola tersebut menunjukkan bahwa perubahan akurasi tidak mengikuti perubahan
-kedekatan geometris secara linear. Pada tahap awal, kenaikan kedekatan dari
-$0{,}312$ menjadi $0{,}452$ justru disertai penurunan akurasi. Sebaliknya,
-setelah kedekatan mencapai $0{,}720$, akurasi meningkat dari $0{,}28$ menjadi
-$0{,}68$ dan kemudian berada pada kisaran $0{,}68$--$0{,}69$. Pada tingkat
-kedekatan sekitar $0{,}92$, peningkatan kedekatan lebih lanjut tidak lagi
-diikuti perubahan akurasi yang terlihat.
+Secara keseluruhan, perubahan akurasi tidak menunjukkan pola yang
+linear terhadap perubahan kedekatan geometris. Pada tahap awal
+interpolasi, kenaikan kedekatan geometris dari $0{,}312$ menjadi
+$0{,}452$ justru disertai penurunan akurasi. Namun, ketika kedekatan
+geometris meningkat menjadi $0{,}720$, akurasi juga meningkat dari
+$0{,}28$ menjadi $0{,}68$. Setelah itu, akurasi relatif tidak berubah,
+meskipun kedekatan geometris masih mengalami sedikit peningkatan.
 
-Hasil interpolasi menunjukkan adanya keterkaitan antara karakteristik
-geometris representasi laten dan akurasi HumanEval+. Perubahan akurasi yang
-lebih besar muncul ketika representasi bergerak dari kondisi \texttt{raw}
-menuju \texttt{soft}, terutama ketika kedekatan geometris mencapai nilai
-sekitar $0{,}72$. Pola ini mendukung dugaan bahwa ketidakselarasan geometris
-representasi \texttt{raw} terhadap ruang \textit{input embedding} berkaitan
-dengan kinerjanya pada HumanEval+. Namun, hasil eksperimen ini belum cukup
-untuk menyimpulkan bahwa kedekatan geometris merupakan penyebab langsung
-perubahan akurasi.
+Hasil eksperimen ini memperlihatkan adanya pola keterkaitan antara
+kedekatan geometris representasi laten terhadap ruang \textit{input
+embedding} dan akurasi pada HumanEval+. Secara khusus, peningkatan
+kedekatan geometris dari kondisi \texttt{raw} menuju kondisi interpolasi
+dengan $\alpha \geq 0{,}50$ beriringan dengan peningkatan akurasi.
+Meskipun demikian, penurunan akurasi pada $\alpha=0{,}25$ menunjukkan
+bahwa hubungan tersebut tidak berlangsung secara monoton. Dengan
+demikian, hasil ini memberikan indikasi bahwa karakteristik geometris
+representasi laten berkaitan dengan kinerja pada HumanEval+, tetapi
+belum cukup untuk menyimpulkan bahwa kedekatan geometris secara langsung
+menentukan perubahan akurasi.
 
 
 
@@ -628,12 +688,13 @@ perubahan akurasi.
 \label{sec:kinerja-metode-laten}
 
 Selain akurasi dan efisiensi inferensi, fidelitas keluaran juga diperiksa
-melalui kemunculan jawaban yang mengandung aksara non-Latin. Hasil pada
+melalui kemunculan keluaran yang mengandung aksara non-Latin. Hasil pada
 Tabel~\ref{tab:b4-korupsi} menunjukkan bahwa \texttt{raw} menghasilkan enam
-kejadian, sedangkan \texttt{sample} tidak menghasilkan kejadian tersebut.
-Pada \texttt{soft} dan \texttt{moi}, masing-masing hanya ditemukan satu
-kejadian. Hasil ini menunjukkan bahwa perbedaan kinerja antarmetode juga
-terlihat pada fidelitas keluaran yang dihasilkan.
+kasus keluaran yang mengandung aksara non-Latin, sedangkan \texttt{sample}
+tidak menghasilkan kasus tersebut. Pada \texttt{soft} dan \texttt{moi},
+masing-masing hanya ditemukan satu kasus. Hasil ini menunjukkan bahwa
+terdapat perbedaan karakteristik keluaran antarmetode dalam hal kemunculan
+aksara non-Latin.
 
 \input{build/assets/tables/b4_korupsi}
 
@@ -652,13 +713,12 @@ dengan acuan teks, \texttt{moi} mengurangi jumlah \textit{token} sekitar
 $84{,}4\%$ dan waktu inferensi sekitar $76{,}7\%$, dengan selisih akurasi
 rerata sebesar $0{,}013$.
 
-Di antara metode penalaran laten yang diuji, \texttt{moi} menghasilkan akurasi rerata
-tertinggi, yaitu $0{,}850$, diikuti oleh \texttt{sample} sebesar $0{,}847$,
-\texttt{soft} sebesar $0{,}837$, dan \texttt{raw} sebesar $0{,}713$.
-Selain itu, \texttt{moi} menggunakan jumlah \textit{token} paling sedikit,
-yaitu $152{,}1$ per soal, serta hanya menghasilkan satu kejadian keluaran
-beraksara non-Latin. Hasil tersebut menunjukkan bahwa \texttt{moi}
-memberikan keseimbangan terbaik di antara metode penalaran laten yang diuji dalam
-mempertahankan akurasi, mengurangi biaya inferensi, dan menjaga fidelitas
-keluaran.
-
+Di antara metode penalaran laten yang diuji, \texttt{moi} menghasilkan
+akurasi rerata tertinggi, yaitu $0{,}850$, diikuti oleh \texttt{sample}
+sebesar $0{,}847$, \texttt{soft} sebesar $0{,}837$, dan \texttt{raw}
+sebesar $0{,}713$. Selain itu, \texttt{moi} menggunakan jumlah
+\textit{token} paling sedikit, yaitu $152{,}1$ per soal, serta hanya
+menghasilkan satu kasus keluaran yang mengandung aksara non-Latin.
+Hasil tersebut menunjukkan bahwa \texttt{moi} memberikan keseimbangan
+terbaik di antara metode penalaran laten yang diuji dalam mempertahankan
+akurasi, mengurangi biaya inferensi, dan menjaga fidelitas keluaran.

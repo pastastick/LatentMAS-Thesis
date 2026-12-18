@@ -681,7 +681,7 @@ Mekanisme pembaruan tersebut berlaku baik untuk posisi yang berasal
 dari token prompt maupun representasi laten yang diberikan melalui
 argumen \texttt{inputs\_embeds}. Penerapan mekanisme ini dalam
 pemrosesan representasi laten dijelaskan pada
-Subbagian~\ref{subsec:satu-latent-pass}.
+Subbagian~\ref{subsec:satu-latent-pass}
 
 
 
@@ -1033,11 +1033,25 @@ melalui normalisasi berikut:
     \{\texttt{raw},\texttt{soft},\texttt{sample},\texttt{moi}\}.
     \label{eq:latent-common-normalization}
 \end{equation}
-dengan $\tau>0$ merupakan norma target yang ditetapkan sama untuk
-seluruh metode. Normalisasi ini menyamakan besar norma representasi
-yang diberikan kepada model, sehingga perbedaan antarmetode
-terutama terletak pada arah representasi yang dihasilkan. Norma
-yang digunakan adalah norma Euclidean ($L_2$), yaitu
+dengan $\tau>0$ merupakan norma target yang ditetapkan berdasarkan
+rata-rata norma Euclidean seluruh vektor embedding masukan model.
+Norma target tersebut didefinisikan sebagai
+\begin{equation}
+    \tau =
+    \frac{1}{V}
+    \sum_{i=1}^{V}
+    \left\|
+        \bm{W}_{\mathrm{in}}[i]
+    \right\|_2,
+    \label{eq:latent-target-norm}
+\end{equation}
+dengan $V$ menyatakan ukuran kosakata dan
+$\bm{W}_{\mathrm{in}}[i]$ merupakan vektor embedding masukan
+untuk token ke-$i$. Setiap representasi laten
+yang telah melalui proses realignment dinormalisasi agar
+memiliki norma sebesar $\tau$.
+
+Norma yang digunakan adalah norma Euclidean ($L_2$), yaitu
 \[
     \left\|
         \widetilde{\bm{z}}_k^{\mathrm{mode}}
@@ -1385,6 +1399,12 @@ satu-\textit{hot} yang diperoleh melalui proses sampling sehingga
 hanya satu embedding token yang berkontribusi dalam pembentukan
 representasi laten.
 
+Metode \texttt{sample} tidak identik dengan
+penggunaan embedding token hasil \textit{sampling} secara langsung
+sebagaimana pada proses \textit{decoding} token biasa. Embedding
+token terpilih terlebih dahulu dinormalisasi agar memiliki norma
+target $\tau$ sesuai dengan kerangka normalisasi bersama.
+
 
 \subsection{Metode \texttt{moi}}
 \label{subsec:metode-moi}
@@ -1414,7 +1434,7 @@ Metode \textit{Mixture of Inputs} (MoI) menggabungkan informasi dari distribusi 
 \node[box] (h) {$h_k$};
 
 \node[box, below=of h] (logits)
-    {$\boldsymbol{\ell}_k = W_{\mathrm{out}}h_k$};
+    {$\bm{\ell}_k = \bm{W}_{\mathrm{out}}\bm{h}_{k-1}$};
 
 \node[box, below=of logits] (prob)
     {$p_k=\operatorname{softmax}
@@ -1449,19 +1469,18 @@ Metode \textit{Mixture of Inputs} (MoI) menggabungkan informasi dari distribusi 
     \left[\theta_k\mid y_k\right]$};
 
 \node[box, below=of weight] (latent)
-    {$\widetilde z_k^{\mathrm{moi}}
-    =
-    w_k^{\top}W_{\mathrm{in}}$};
+    {$\widetilde{\bm{z}}_k
+    = \bm{W}_{\mathrm{in}}^\top\bm{w}_k$};
 
 \node[box, below=of latent] (norm)
     {$z_k
     =
     \tau
     \dfrac{
-    \widetilde z_k^{\mathrm{moi}}
+    \widetilde z_k
     }{
     \left\|
-    \widetilde z_k^{\mathrm{moi}}
+    \widetilde z_k
     \right\|_2
     }$};
 
@@ -1521,6 +1540,12 @@ terkonsentrasi pada satu token, sedangkan batas atas
 $\widetilde{H}_k=1$ terjadi ketika distribusi seragam. 
 $\widetilde{H}_k$ digunakan sebagai ukuran tingkat ketidakpastian
 distribusi prediktif model.
+
+Pada kondisi batas $\widetilde{H}_k=0$, seluruh parameter
+konsentrasi prior $\bm{\alpha}_k$ bernilai nol. Kondisi tersebut
+tidak mendefinisikan distribusi Dirichlet yang valid karena
+parameter konsentrasi Dirichlet harus bernilai positif. Formulasi prior pada metode MoI berlaku untuk
+$\widetilde{H}_k>0$.
 
 Selanjutnya, MoI membentuk \textit{prior} Dirichlet untuk memodelkan
 vektor bobot campuran $\bm{\theta}_k\in\Delta^{V-1}$, dengan
@@ -1621,7 +1646,16 @@ MoI, vektor tambahan tersebut ditentukan sebagai
     \label{eq:moi-pseudocount}
 \end{equation}
 dengan $\beta\geq0$ merupakan parameter yang mengatur kontribusi
-tambahan bagi token hasil \textit{sampling}. Jumlah seluruh komponen
+tambahan bagi token hasil \textit{sampling}. 
+Vektor $\bm{c}_k$ merupakan vektor \textit{pseudo-count} yang
+dibentuk secara deterministik dari token hasil \textit{sampling},
+bukan vektor frekuensi dari pengamatan kategorik yang sebenarnya.
+Pembaruan distribusi Dirichlet pada metode MoI
+merupakan perluasan mekanisme pembaruan Bayes dengan
+\textit{pseudo-count}, bukan posterior yang diperoleh dari
+pengamatan kategorik aktual.
+
+Jumlah seluruh komponen
 \textit{pseudo-count} dapat diturunkan menggunakan
 Persamaan~\eqref{eq:moi-onehot-sum}:
 \begin{align}
@@ -1635,12 +1669,13 @@ Persamaan~\eqref{eq:moi-onehot-sum}:
 \end{align}
 
 Persamaan tersebut menunjukkan bahwa kontribusi total
-\textit{pseudo-count} berbanding terbalik dengan entropi. Ketika
-entropi rendah, kontribusi token hasil \textit{sampling} menjadi
-lebih besar. Sebaliknya, ketika entropi tinggi, kontribusi tambahan
-tersebut menjadi lebih kecil. Mekanisme ini
-menyesuaikan keseimbangan antara distribusi prediktif dan token
-terpilih berdasarkan tingkat ketidakpastian model.
+\textit{pseudo-count} menurun secara linear seiring dengan
+meningkatnya entropi ternormalisasi. Ketika entropi rendah,
+kontribusi token hasil \textit{sampling} menjadi lebih besar.
+Sebaliknya, ketika entropi tinggi, kontribusi tambahan tersebut
+menjadi lebih kecil. Dengan demikian, mekanisme ini menyesuaikan
+bobot antara distribusi prediktif dan token terpilih berdasarkan
+tingkat ketidakpastian model.
 
 Karena distribusi Dirichlet bersifat konjugat terhadap distribusi
 kategorik, penambahan informasi observasi dalam bentuk
@@ -2033,7 +2068,7 @@ Persamaan~\eqref{eq:agent-initial-context} dan
 Untuk agen ke-$i$, dengan $i>1$, konteks komunikasi dibentuk dari
 gabungan teks keluaran seluruh agen sebelumnya. Karena panjang
 konteks yang dapat diproses model terbatas, gabungan tersebut
-dipangkas hingga panjang maksimum $L$, yaitu
+dipangkas hingga panjang maksimum $L$ karakter, yaitu
 \begin{equation*}
     C_i^{(\text{text})}
     =
@@ -2044,11 +2079,11 @@ dipangkas hingga panjang maksimum $L$, yaitu
     \qquad i>1,
 \end{equation*}
 dengan $\Vert$ menyatakan konkatenasi teks dan
-$\operatorname{trunc}_{L}$ menyatakan pemangkasan konteks hingga
-panjang maksimum $L$. Pada penelitian ini, panjang maksimum
+$\operatorname{trunc}_{L}$ menyatakan pemangkasan teks hingga
+maksimum $L$ karakter. Pada penelitian ini, batas panjang
 konteks ditetapkan sebesar
 \begin{equation*}
-    L=8000.
+    L=8000 \text{ karakter}.
 \end{equation*}
 
 
@@ -2778,6 +2813,7 @@ ke-$k$. Penggunaan soal yang sama memastikan bahwa perbedaan hasil
 antarkondisi tidak disebabkan oleh perbedaan objek evaluasi.
 
 
+
 \subsection{Benchmark dan Metrik Evaluasi}
 \label{sec:benchmark}
 
@@ -2804,11 +2840,11 @@ kasus uji pada HumanEval asli melalui penambahan pengujian oleh
 \citet{evalplus}, sehingga kesalahan pada kasus tepi lebih mungkin
 terdeteksi.
 
-Kinerja dan efisiensi setiap kondisi dievaluasi menggunakan empat
-metrik, yaitu akurasi, \textit{pass@k}, \textit{format rate}, dan
-biaya komputasi. Akurasi digunakan untuk mengukur proporsi jawaban
-yang benar dari seluruh soal yang dievaluasi. Untuk $N$ soal dengan
-hasil evaluasi benar atau salah, akurasi dirumuskan sebagai
+Kinerja dan efisiensi setiap kondisi dievaluasi menggunakan tiga
+kelompok metrik, yaitu akurasi, \textit{format rate}, dan biaya
+komputasi. Akurasi digunakan untuk mengukur proporsi jawaban
+yang benar dari seluruh soal yang dievaluasi. Untuk $N$ soal
+dengan hasil evaluasi benar atau salah, akurasi dirumuskan sebagai
 \begin{equation*}
     \text{Akurasi}
     =
@@ -2820,22 +2856,25 @@ hasil evaluasi benar atau salah, akurasi dirumuskan sebagai
     \right|.
 \end{equation*}
 
-Khusus pada tugas pemrograman, evaluasi juga menggunakan
-\textit{pass@k} \citep{humaneval}. Untuk setiap soal, model
-membangkitkan $n\geq k$ sampel kode, dengan $c\leq n$ sampel
-di antaranya berhasil melewati seluruh kasus uji. Metrik ini
-mengestimasi peluang bahwa sedikitnya satu dari $k$ sampel yang
-dipilih secara acak tanpa pengembalian menghasilkan kode yang benar.
-Estimasi tak biasnya dirumuskan sebagai
+Khusus pada HumanEval+, keberhasilan penyelesaian setiap soal
+diukur menggunakan \textit{pass@1} \citep{humaneval}.
+Metrik ini menyatakan proporsi soal yang berhasil diselesaikan
+oleh satu sampel kode yang dihasilkan model. Dalam penelitian ini,
+setiap soal hanya menghasilkan satu sampel kode, sehingga
+$n=k=1$. Oleh karena itu, \textit{pass@1} dirumuskan sebagai
 \begin{equation*}
-    \text{pass@}k
+    \text{pass@1}
     =
-    \underset{\text{soal}}{\mathbb{E}}
-    \left[
-        1-
-        \frac{\binom{n-c}{k}}{\binom{n}{k}}
-    \right].
+    \frac{1}{N}
+    \sum_{i=1}^{N}
+    \mathbb{I}(c_i=1),
 \end{equation*}
+dengan $N$ menyatakan jumlah soal, $c_i=1$ jika sampel kode
+untuk soal ke-$i$ berhasil melewati seluruh kasus uji, dan
+$\mathbb{I}(\cdot)$ merupakan fungsi indikator. Dengan demikian,
+\textit{pass@1} merupakan pengukuran akurasi khusus untuk tugas
+pemrograman, bukan metrik tambahan yang dihitung melalui
+pembangkitan beberapa sampel kode.
 
 Selain ketepatan jawaban, penelitian ini mengukur
 \textit{format rate}, yaitu proporsi keluaran yang mengikuti format
@@ -2846,11 +2885,13 @@ demikian, kegagalan mengikuti format keluaran dapat dibedakan dari
 kesalahan substansi jawaban.
 
 Efisiensi setiap kondisi diukur melalui biaya komputasi, yang
-mencakup jumlah token masukan dan keluaran serta waktu inferensi
-(\textit{wall-clock time}) per soal. Jumlah token merepresentasikan
-volume pemrosesan, sedangkan waktu inferensi menunjukkan durasi
-yang diperlukan untuk menghasilkan keluaran. Kedua metrik tersebut
-digunakan untuk membandingkan kebutuhan komputasi antarkondisi.
+mencakup jumlah token masukan, jumlah token keluaran, serta waktu
+inferensi (\textit{wall-clock time}) per soal. Jumlah token
+merepresentasikan volume pemrosesan, sedangkan waktu inferensi
+menunjukkan durasi yang diperlukan untuk menghasilkan keluaran.
+Ketiga ukuran tersebut digunakan untuk membandingkan kebutuhan
+komputasi antarkondisi.
+
 
 
 \subsection{Pengukuran Geometris}

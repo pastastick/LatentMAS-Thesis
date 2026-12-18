@@ -42,11 +42,11 @@ HumanEval+ & KV-MOI & 100 & 0,72 & [0,63; 0,81] & 1,00 \\\hline
 \setlength{\tabcolsep}{2pt}
 \renewcommand{\arraystretch}{1.10}
 \begin{longtable}{|p{0.14\textwidth}|p{0.11\textwidth}|p{0.12\textwidth}|p{0.12\textwidth}|p{0.12\textwidth}|p{0.09\textwidth}|p{0.10\textwidth}|p{0.10\textwidth}|}
-\caption{Penggunaan token dan indikator keluaran per sel eksperimen.}\\\hline
-\textbf{Benchmark} & \textbf{Kondisi} & \textbf{Token masuk} & \textbf{Token keluar} & \textbf{Token keluar/soal} & \textbf{Panggilan} & \textbf{Jawaban CJK ($n$)} & \textbf{Proporsi CJK} \\\hline
+\caption{Penggunaan token dan indikator keluaran yang mengandung aksara non-Latin per sel eksperimen.}\\\hline
+\textbf{Benchmark} & \textbf{Kondisi} & \textbf{Token masuk} & \textbf{Token keluar} & \textbf{Token keluar/soal} & \textbf{Panggilan} & \textbf{Keluaran beraksara non-Latin ($n$)} & \textbf{Proporsi keluaran beraksara non-Latin} \\\hline
 \endfirsthead
 \multicolumn{8}{r}{}\\\hline
-\textbf{Benchmark} & \textbf{Kondisi} & \textbf{Token masuk} & \textbf{Token keluar} & \textbf{Token keluar/soal} & \textbf{Panggilan} & \textbf{Jawaban CJK ($n$)} & \textbf{Proporsi CJK} \\\hline
+\textbf{Benchmark} & \textbf{Kondisi} & \textbf{Token masuk} & \textbf{Token keluar} & \textbf{Token keluar/soal} & \textbf{Panggilan} & \textbf{Keluaran beraksara non-Latin ($n$)} & \textbf{Proporsi keluaran beraksara non-Latin} \\\hline
 \endhead
 \hline\multicolumn{8}{r}{}\\\endfoot
 \hline\endlastfoot
@@ -105,7 +105,7 @@ HumanEval+ & KV-MOI & 1.407,6 & 14,1 & 0,1153  \\\hline
 \item \textbf{Rentang CI}: batas bawah dan atas interval akurasi sebagaimana disediakan pada data agregat.
 \item \textbf{Token masuk/keluar}: jumlah token pada panggilan teks yang terekam di log backend. Token keluar/soal merupakan total token keluaran dibagi jumlah soal.
 \item \textbf{Panggilan}: jumlah panggilan yang tercatat untuk satu sel eksperimen.
-\item \textbf{Jawaban CJK}: jumlah jawaban yang mengandung karakter aksara CJK; proporsinya dihitung terhadap jumlah soal. Indikator ini digunakan sebagai penanda potensi korupsi token pada keluaran.
+\item \textbf{Keluaran beraksara non-Latin}: jumlah keluaran yang mengandung setidaknya satu aksara non-Latin. Proporsinya dihitung terhadap jumlah soal. Indikator ini mencatat kemunculan aksara non-Latin pada keluaran dan tidak dengan sendirinya menunjukkan bahwa keluaran tersebut rusak.
 \item \textbf{Waktu total}: durasi yang tersimpan pada metadata setiap sel; waktu rata-rata diperoleh dengan membagi durasi total dengan jumlah soal.
 \end{itemize}
 Pada medium teks, log token mencakup panggilan teks keempat agen. Pada medium KV-cache, Planner, Critic, dan Refiner berjalan dalam mode \texttt{kv\_only}; karena itu, token tekstual yang tercatat terutama berasal dari Judger. Token yang masuk melalui KV-cache tidak dihitung sebagai token teks pada kolom ini. Dengan demikian, angka token KV tidak boleh ditafsirkan sebagai ukuran penuh seluruh informasi laten atau seluruh biaya komputasi internal.

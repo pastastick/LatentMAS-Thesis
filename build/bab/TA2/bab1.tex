@@ -6,19 +6,19 @@
 Beberapa tahun terakhir perkembangan kecerdasan buatan berlangsung sangat pesat,
 baik pada layanan komersial berbayar maupun pada model \textit{open-weight}.
 Kapasitas komputasi AI global tumbuh rata-rata 3,3 kali per tahun sejak 2022
-dan mencapai 17,1 juta \textit{H100-equivalents} \citep{aiindex2026},
+dan mencapai 17,1 juta \textit{H100-equivalents} \citet{aiindex2026},
 sementara biaya inferensi untuk kemampuan yang setara dengan GPT-3.5 turun
-lebih dari 280 kali antara November 2022 dan Oktober 2024 \citep{aiindex2025}.
+lebih dari 280 kali antara November 2022 dan Oktober 2024 \citet{aiindex2025}.
 
 \textit{Large Language Model} (LLM) menghasilkan teks secara autoregresif.
 Pada setiap langkah, model menghitung distribusi peluang atas seluruh
 kosakata, memilih satu \textit{token} diskret dari distribusi tersebut,
 menambahkannya ke rangkaian masukan, kemudian mengulangi proses yang sama
-untuk menghasilkan \textit{token} berikutnya \citep{vaswani}. Kemampuan
+untuk menghasilkan \textit{token} berikutnya \citet{vaswani}. Kemampuan
 penalaran model juga dibangun di atas mekanisme tersebut. Teknik
 \textit{chain-of-thought} mendorong model untuk menghasilkan langkah-langkah
 penalaran dalam bentuk teks sebelum menghasilkan jawaban akhir
-\citep{wei}, sehingga setiap langkah penalaran tetap diwujudkan melalui
+\citet{wei}, sehingga setiap langkah penalaran tetap diwujudkan melalui
 pemilihan \textit{token} diskret.
 
 Peran LLM kemudian berkembang dari sistem percakapan menjadi \textit{agent}.
@@ -27,23 +27,23 @@ dan lingkungan eksternal melalui \textit{Model Context Protocol} (MCP),
 memanggil \textit{tools}, hingga mengoperasikan antarmuka komputer.
 \textit{Agent} merupakan sistem yang menerima suatu tujuan, menyusun rencana,
 dan melakukan tindakan sesuai lingkungan secara relatif otonom
-\citep{russellnorvig}.
+\citet{russellnorvig}.
 
 Beberapa agen kemudian dapat digabungkan ke dalam satu \textit{Multi-Agent
 System} (MAS). Setiap agen dapat diberikan peran yang berbeda dan saling
 bertukar informasi untuk menyelesaikan suatu tugas, sehingga keseluruhan
 sistem dapat dipandang sebagai suatu bentuk kolaborasi antarsistem yang
-menyerupai tim kerja \citep{wooldridge}. MAS berbasis LLM telah digunakan
+menyerupai tim kerja \citet{wooldridge}. MAS berbasis LLM telah digunakan
 dalam berbagai tugas, termasuk penalaran matematika dan sains,
 \textit{question answering}, penggunaan \textit{tools}, hingga pengambilan
-keputusan \citep{guo}.
+keputusan \citet{guo}.
 
 Peningkatan kemampuan tersebut juga diikuti oleh peningkatan kebutuhan sumber
 daya komputasi. Model dengan kemampuan yang lebih tinggi pada umumnya
 membutuhkan kapasitas memori dan GPU yang lebih besar, sedangkan pada MAS
 suatu persoalan dapat diselesaikan melalui beberapa kali proses inferensi.
 Pada layanan komersial berbasis API, penggunaan model umumnya dikenai biaya
-berdasarkan jumlah \textit{token} masukan dan keluaran \citep{openaipricing,
+berdasarkan jumlah \textit{token} masukan dan keluaran \citet{openaipricing,
 anthropicpricing}. Sementara itu, model \textit{open-weight} yang dijalankan
 pada GPU lokal maupun sewaan menimbulkan biaya berdasarkan durasi
 penggunaan sumber daya komputasi. Dengan demikian, pada kedua skema tersebut,
@@ -55,14 +55,14 @@ karena penggunaan layanan tertutup mengharuskan data dikirim dan diproses
 melalui infrastruktur pihak ketiga. Di antara organisasi yang mengalami
 insiden keamanan terkait AI, 97\% menyatakan tidak memiliki kontrol akses AI
 yang memadai, sementara 63\% belum memiliki kebijakan tata kelola AI
-\citep{ibmbreach}. Model \textit{open-weight} yang dijalankan pada
+\citet{ibmbreach}. Model \textit{open-weight} yang dijalankan pada
 infrastruktur yang dikendalikan sendiri menjadi salah satu alternatif yang
 menarik, meskipun kemampuan model tersebut pada kondisi tertentu masih dapat
 berada di bawah model komersial.
 
 Pada MAS berbasis LLM, komunikasi antaragen umumnya berlangsung melalui teks,
 yaitu keluaran satu agen dituliskan sebagai rangkaian \textit{token} diskret
-sebelum digunakan sebagai masukan bagi agen berikutnya \citep{latentmas}.
+sebelum digunakan sebagai masukan bagi agen berikutnya \citet{latentmas}.
 Pendekatan tersebut memiliki keunggulan dari sisi keterbacaan dan kemudahan
 interpretasi, tetapi memerlukan proses \textit{decoding} untuk menghasilkan
 teks dan pemrosesan kembali ketika teks tersebut digunakan sebagai masukan
@@ -72,8 +72,8 @@ jumlah agen yang terlibat.
 
 Sejumlah penelitian kemudian berupaya mengurangi ketergantungan terhadap
 representasi token diskret pada dua bagian yang berbeda. Pada tingkat
-penalaran dalam satu agen, \textit{Soft Thinking} \citep{softthinking} dan
-LatentMAS \citep{latentmas} mengganti pemilihan token diskret dengan
+penalaran dalam satu agen, \textit{Soft Thinking} \citet{softthinking} dan
+LatentMAS \citet{latentmas} mengganti pemilihan token diskret dengan
 representasi pada ruang kontinu atau ruang laten. Pada \textit{Soft Thinking},
 masukan untuk langkah berikutnya dibentuk dari distribusi peluang token,
 sedangkan pada LatentMAS representasi tersebut dapat dibentuk langsung dari
@@ -83,7 +83,7 @@ representasi keadaan internal dari satu agen ke agen berikutnya. Pendekatan-pend
 penggunaan \textit{token} dan waktu inferensi, tetapi menghilangkan atau
 mengurangi representasi token diskret juga dapat memengaruhi akurasi sistem.
 
-\textit{Mixture of Inputs} (MoI) \citep{moi} menempuh pendekatan yang berbeda
+\textit{Mixture of Inputs} (MoI) \citet{moi} menempuh pendekatan yang berbeda
 dengan mempertahankan kedua sumber informasi tersebut, yaitu distribusi
 peluang keluaran model dan token yang terpilih melalui proses
 \textit{sampling}. Dengan demikian, informasi mengenai kemungkinan token lain
@@ -92,7 +92,7 @@ token dipilih. Penggabungan kedua sumber informasi tersebut diturunkan melalui
 pendekatan inferensi Bayes.
 
 Penelitian ini menguji kedua aspek tersebut secara bersamaan dalam satu
-rancangan eksperimen. Pada aspek penalaran, MoI \citep{moi} ditetapkan sebagai
+rancangan eksperimen. Pada aspek penalaran, MoI \citet{moi} ditetapkan sebagai
 metode utama dan dibandingkan dengan tiga cara lain dalam membentuk
 representasi langkah penalaran, yaitu \textit{raw} sebagaimana digunakan oleh
 LatentMAS, \textit{soft}, dan \textit{sample} yang tetap memilih satu token.
@@ -100,8 +100,8 @@ Pada aspek komunikasi, komunikasi berbasis teks dibandingkan dengan komunikasi
 berbasis KV-\textit{cache} sebagaimana digunakan oleh LatentMAS.
 
 Evaluasi dilakukan menggunakan model \textit{open-weight} Qwen3-8B
-\citep{qwen3} pada tiga \textit{benchmark}, yaitu GSM8K \citep{gsm8k},
-ARC-Challenge \citep{arc}, dan HumanEval+ \citep{evalplus}. Seluruh perlakuan
+\citet{qwen3} pada tiga \textit{benchmark}, yaitu GSM8K \citet{gsm8k},
+ARC-Challenge \citet{arc}, dan HumanEval+ \citet{evalplus}. Seluruh perlakuan
 dilakukan secara \textit{training-free} dan menggunakan konfigurasi bawaan
 masing-masing metode tanpa pencarian parameter. Dengan demikian, penelitian
 ini diarahkan untuk menjawab apakah Multi-Agent System dapat dibuat lebih
@@ -189,7 +189,7 @@ Manfaat yang diharapkan adalah sebagai berikut.
 
 \section{Tinjauan Pustaka}
 
-\citep{latentmas} mengusulkan LatentMAS, kerangka kolaborasi
+\citet{latentmas} mengusulkan LatentMAS, kerangka kolaborasi
 \textit{multi-agent} di ruang laten dengan dua mekanisme yang dipakai
 penelitian ini. Pertama, menghasilkan pikiran laten di dalam satu agen: model
 menambahkan representasi lapisan terakhir secara autoregresif sebagai pengganti
@@ -200,16 +200,16 @@ dari satu agen ke agen berikutnya tanpa penulisan teks. Penelitian ini memakai
 mekanisme kedua sebagai medium komunikasi laten, dan mekanisme pertama sebagai
 salah satu metode penalaran yang dibandingkan (\textit{raw}).
 
-\citep{softthinking} mengusulkan \textit{soft thinking}, yang mengganti
+\citet{softthinking} mengusulkan \textit{soft thinking}, yang mengganti
 pemilihan token diskret selama penalaran dengan \textit{concept token} berupa
 kombinasi berbobot \textit{embedding} token menurut distribusi peluangnya.
-\citep{stochsoft} menelaah mekanisme kerjanya dan menunjukkan bahwa penalaran
+\citet{stochsoft} menelaah mekanisme kerjanya dan menunjukkan bahwa penalaran
 lunak yang deterministik cenderung terkunci pada token berpeluang tertinggi.
 Penelitian ini membandingkan kedua sisi tersebut secara langsung: metode
 \textit{soft} yang mempertahankan seluruh distribusi dan metode
 \textit{sample} yang mengambil satu token melalui \textit{sampling}.
 
-\citep{moi} mengusulkan \textit{Mixture of Inputs} dan memandang pembentukan
+\citet{moi} mengusulkan \textit{Mixture of Inputs} dan memandang pembentukan
 masukan bagi langkah berikutnya sebagai persoalan inferensi Bayes. Distribusi
 peluang keluaran model diperlakukan sebagai parameter konsentrasi
 \textit{prior} Dirichlet dan token hasil pengambilan sampel sebagai satu
@@ -223,7 +223,7 @@ parameter. MoI dirancang untuk penalaran satu model dan belum diuji sebagai
 mekanisme komunikasi pada sistem \textit{multi-agent}; celah itulah yang
 menjadi titik tolak penelitian ini.
 
-\citep{coconut} dan survei \citep{latentsurvey} menempatkan ketiga pendekatan
+\citet{coconut} dan survei \citet{latentsurvey} menempatkan ketiga pendekatan
 di atas dalam paradigma penalaran laten yang lebih luas, yaitu pemindahan
 langkah penalaran dari barisan token diskret ke ruang representasi kontinu.
 

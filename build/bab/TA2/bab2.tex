@@ -166,6 +166,19 @@ Salah satu sifat penting dari ekspektasi adalah sifat linearitas. Jika terdapat
 dua fungsi dari variabel random yang dikalikan dengan suatu konstanta, maka
 ekspektasinya dapat dihitung secara terpisah.
 
+Secara matematis, sifat linearitas ekspektasi menyatakan bahwa untuk
+dua variabel random $X$ dan $Y$ serta konstanta $a,b\in\mathbb{R}$,
+berlaku
+
+\begin{equation*}
+\mathbb{E}[aX+bY]
+=
+a\mathbb{E}[X]+b\mathbb{E}[Y].
+\end{equation*}
+
+Sifat ini berlaku tanpa mensyaratkan bahwa $X$ dan $Y$ saling
+independen, selama ekspektasi yang terlibat terdefinisi.
+
 \subsection{Ekspektasi Vektor Random}
 
 \label{subsec:ekspektasivektor}
@@ -427,21 +440,16 @@ $\bm{x}$ merupakan vektor nol.
 \end{definisi}
 
 
-\begin{definisi}[Ketaksamaan Cauchy--Schwarz; \citealp{anton}]
-\label{def:cauchyschwarz}
-
-Untuk setiap $\bm{x},\bm{y}\in\mathbb{R}^{n}$ berlaku
+Menurut \citealp{anton}, ketaksamaan Cauchy--Schwarz menyatakan bahwa
+untuk setiap $\bm{x},\bm{y}\in\mathbb{R}^{n}$ berlaku
 
 \begin{equation*}
 |\langle\bm{x},\bm{y}\rangle|
 \leq \lVert\bm{x}\rVert_2\lVert\bm{y}\rVert_2.
-\label{eq:cauchyschwarz}
 \end{equation*}
 
 Akibatnya, untuk vektor taknol, nilai hasil kali dalam yang telah
 dinormalisasi oleh panjang kedua vektor berada di antara $-1$ dan $1$.
-
-\end{definisi}
 
 
 \subsection{Kosinus Sudut Antar-Vektor}
@@ -1636,9 +1644,9 @@ probabilitas token yang tersisa dinormalisasi ulang:
 \end{cases}
 \end{equation*}
 
-Dengan demikian, hanya $k$ token dengan probabilitas terbesar
-yang dapat dipilih.
+\end{definisi}
 
+Hanya $k$ token dengan probabilitas terbesar yang dapat dipilih.
 Pada \textit{nucleus sampling} atau \textit{top-p sampling},
 himpunan token yang dipertahankan ditentukan berdasarkan
 probabilitas kumulatif. Misalkan token diurutkan berdasarkan
@@ -1657,7 +1665,7 @@ Perbedaannya, \textit{top-k sampling} membatasi banyaknya token,
 sedangkan \textit{top-p sampling} membatasi massa probabilitas
 kumulatif yang dipertahankan.
 
-\end{definisi}
+
 
 \begin{figure}[H]
 \centering
@@ -1803,7 +1811,7 @@ alur informasi dan interaksi antaragen yang dapat dilihat pada gambar~\ref{fig:t
 \node[agent] (s1) at (3,0) {Planner};
 \node[agent] (s2) at (6,0) {Critic};
 \node[agent] (s3) at (9,0) {Refiner};
-\node[agent] (s4) at (12,0) {Solver};
+\node[agent] (s4) at (12,0) {Judger};
 
 \draw[flow] (s0) -- node[info, above] {pertanyaan} (s1);
 \draw[flow] (s1) -- node[info, above] {teks + $q$} (s2);
@@ -1870,7 +1878,7 @@ tersebut kemudian diteruskan bersama pertanyaan $q$ kepada agen
 berikutnya, yaitu \textit{Critic}, untuk dievaluasi. Hasil evaluasi
 dari \textit{Critic} selanjutnya digunakan oleh \textit{Refiner}
 untuk memperbaiki hasil sebelumnya. Proses tersebut berlanjut hingga
-agen terakhir, yaitu \textit{Solver} yang menghasilkan jawaban akhir.
+agen terakhir, yaitu \textit{Judger} yang menghasilkan jawaban akhir.
 
 Berbeda dengan topologi sekuensial, topologi \textit{hierarkis}
 melibatkan beberapa agen yang bekerja secara independen berdasarkan

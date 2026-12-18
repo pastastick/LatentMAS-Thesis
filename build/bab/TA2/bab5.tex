@@ -9,71 +9,110 @@ beberapa kesimpulan sebagai berikut.
 \begin{enumerate}
 
     \item
-    Penggunaan medium KV-\textit{cache} dapat mengurangi jumlah \textit{token}
-    yang digunakan dalam komunikasi antargen dibandingkan medium teks.
-    Pada \textit{benchmark} GSM8K, ARC-Challenge, dan HumanEval+, penghematan jumlah
-    \textit{token} berada pada rentang $75{,}0\%$--$87{,}8\%$.
-    Pengurangan jumlah \textit{token} tersebut juga diikuti oleh waktu
-    inferensi yang lebih singkat. Percepatan yang diperoleh berada pada
-    rentang sekitar $2{,}5$--$6{,}1$ kali lebih cepat dibandingkan medium teks.
-    Pada saat yang sama, akurasi keluaran yang diperoleh dengan medium KV-\textit{cache}
-    tidak jauh berbeda dengan medium teks.
+    Penelitian ini berhasil merumuskan empat metode pembentukan langkah
+    penalaran laten, yaitu \texttt{raw}, \texttt{soft}, \texttt{sample},
+    dan \texttt{moi}, ke dalam satu kerangka notasi dan rancangan
+    eksperimen yang sama. Kerangka tersebut memungkinkan perbandingan
+    keempat metode pada model Qwen3-8B dengan konfigurasi sistem
+    multi-agen dan benchmark yang sama. Perbedaan
+    formulasi representasi laten dapat dievaluasi dalam kondisi
+    eksperimen yang terkendali.
 
     \item
-    Di antara 4 metode penalaran laten, \code{moi} menunjukkan hasil
-    yang kuat pada gabungan akurasi, efisiensi, dan fidelitas keluaran.
-    \code{moi} menghasilkan akurasi rerata sebesar $0{,}850$ dengan 
-    jumlah \textit{token} paling sedikit, yaitu $152{,}1$ per soal dan
-    waktu inferensi rata-rata $15{,}1$ detik per soal. Dibandingkan medium
-    teks yang membutuhkan $974{,}3$ \textit{token} dan $64{,}8$ detik per
-    soal, \code{moi} mengurangi jumlah \textit{token} sekitar $84{,}4\%$
-    dan waktu inferensi sekitar $76{,}7\%$.
+    Penggunaan medium KV-cache menghasilkan pengurangan jumlah
+    \textit{token} dan waktu inferensi dibandingkan medium teks pada
+    ketiga benchmark yang diuji. Penghematan jumlah \textit{token}
+    berada pada rentang $75{,}0\%$--$87{,}8\%$, sedangkan waktu
+    inferensi menjadi sekitar $2{,}5$--$6{,}1$ kali lebih cepat.
+    Di antara metode penalaran laten yang diuji, \texttt{moi}
+    menghasilkan jumlah \textit{token} dan waktu inferensi yang relatif
+    rendah, dengan rata-rata $152{,}1$ \textit{token} dan $15{,}1$
+    detik per soal. Meskipun demikian, pengurangan biaya tersebut
+    tidak selalu disertai akurasi yang setara dengan acuan teks.
 
     \item
-    Secara keseluruhan, penelitian ini menunjukkan bahwa komunikasi
-    melalui KV-\textit{cache} dapat menjadi alternatif dari komunikasi berbasis
-    teks karena lebih hemat sumber daya. Namun, hasil yang diperoleh tidak
-    hanya ditentukan oleh medium komunikasi, tetapi juga oleh cara informasi
-    direpresentasikan dan jenis tugas yang dikerjakan. Hasil geometri
-    representasi dan kapasitas ruang laten menunjukkan bahwa keterkaitan
-    representasi dengan ruang \textit{embedding} token berkaitan dengan
-    kemampuan mempertahankan informasi simbolik, terutama pada tugas yang
-    membutuhkan presisi simbolik seperti HumanEval+. Dalam kondisi eksperimen
-    penelitian ini, \code{moi} menunjukkan bahwa efisiensi komunikasi dapat
-    dicapai sekaligus dengan mempertahankan kinerja yang dekat dengan acuan
-    teks.
+    Hasil perbandingan menunjukkan bahwa \texttt{moi} memberikan
+    keseimbangan terbaik di antara metode penalaran laten yang diuji
+    berdasarkan akurasi, penggunaan \textit{token}, waktu inferensi,
+    dan fidelitas keluaran. \texttt{moi} menghasilkan akurasi rerata
+    sebesar $0{,}850$, diikuti oleh \texttt{sample} sebesar $0{,}847$,
+    \texttt{soft} sebesar $0{,}837$, dan \texttt{raw} sebesar $0{,}713$.
+    Dibandingkan dengan acuan teks yang memiliki akurasi rerata
+    $0{,}863$, selisih akurasi \texttt{moi} sebesar $0{,}013$.
+    Selain itu, \texttt{moi} menggunakan rata-rata $152{,}1$
+    \textit{token} dan waktu inferensi $15{,}1$ detik per soal,
+    serta menghasilkan satu keluaran yang mengandung aksara non-Latin.
+    Hasil ini menunjukkan bahwa pemilihan formulasi representasi
+    laten berperan dalam menentukan keseimbangan antara efisiensi
+    komunikasi dan kemampuan penyelesaian tugas.
 
 \end{enumerate}
 
 \section{Saran}
 \label{sec:saran}
 
-Berdasarkan hasil dan keterbatasan penelitian ini, beberapa hal yang dapat
-dikembangkan pada penelitian selanjutnya adalah sebagai berikut.
+Penelitian ini memiliki beberapa keterbatasan yang perlu diperhatikan
+dalam menafsirkan hasil eksperimen. Berdasarkan keterbatasan tersebut,
+beberapa saran untuk penelitian selanjutnya adalah sebagai berikut.
 
 \begin{enumerate}
 
     \item
-    Penelitian selanjutnya dapat menggunakan jumlah soal dan jenis
-    \textit{benchmark} yang lebih beragam. Penelitian ini menggunakan 100 soal
-    pada masing-masing GSM8K, ARC-Challenge, dan HumanEval+. Pengujian pada
-    lebih banyak soal dan tugas dengan karakteristik yang berbeda dapat
-    membantu melihat apakah pola efisiensi dan akurasi metode laten tetap
-    muncul pada kondisi yang lebih beragam.
+    Perbandingan antara medium teks dan KV-cache pada penelitian ini
+    sekaligus melibatkan perbedaan keberadaan penalaran laten.
+    Pada medium teks, keluaran setiap agen diteruskan sebagai teks,
+    sedangkan pada medium KV-cache, informasi diteruskan melalui
+    pewarisan KV-cache. Perbedaan hasil kedua kondisi
+    belum dapat sepenuhnya diatribusikan hanya pada perbedaan medium
+    komunikasi. Penelitian selanjutnya disarankan menambahkan kondisi
+    pembanding yang dapat memisahkan pengaruh medium komunikasi dari
+    pengaruh penggunaan representasi laten.
 
     \item
-    Penelitian selanjutnya dapat mengembangkan metode representasi laten
-    selain \code{raw}, \code{soft}, \code{sample}, dan \code{moi}. Pengembangan
-    metode representasi lain dapat digunakan untuk mengeksplorasi bentuk
-    komunikasi laten yang mampu mempertahankan informasi simbolik dengan
-    kebutuhan \textit{token} dan waktu inferensi yang tetap rendah.
+    Pengukuran jumlah \textit{token} pada medium KV-cache terutama
+    mencakup keluaran tekstual agen Judger, sedangkan agen Planner,
+    Critic, dan Refiner tidak menghasilkan keluaran teks dalam kondisi
+    tersebut. Penghematan jumlah \textit{token}
+    belum menggambarkan keseluruhan biaya komputasi dan informasi
+    yang diproses oleh sistem. Penelitian selanjutnya disarankan
+    melengkapi pengukuran dengan jumlah total \textit{token} yang
+    diproses, jumlah langkah laten pada setiap agen, panjang KV-cache,
+    serta penggunaan memori GPU agar perbandingan biaya komputasi
+    menjadi lebih menyeluruh.
 
     \item
-    Penelitian selanjutnya dapat mengembangkan arsitektur bagian keluaran
-    model untuk mengurangi ketergantungan terhadap ruang \textit{token} dalam
-    proses \textit{decoding} representasi laten. Penggunaan \textit{output
-    head}, \textit{adapter}, atau mekanisme pemetaan keluaran lainnya dapat
-    dieksplorasi untuk mempertahankan informasi laten sebelum dikonversi
-    menjadi \textit{token}.
+    Evaluasi utama menggunakan 100 soal dari setiap benchmark dengan
+    pemilihan soal berdasarkan \textit{sample seed} sebesar 0.
+    Selain itu, setiap kondisi eksperimen hanya dijalankan satu kali,
+    meskipun proses pembangkitan keluaran bersifat stokastik.
+    Kondisi tersebut membatasi kemampuan penelitian dalam mengukur
+    variasi hasil akibat proses generasi model. Penelitian selanjutnya
+    disarankan menggunakan jumlah soal yang lebih besar dan
+    mengulangi eksperimen dengan beberapa \textit{seed} agar
+    kestabilan hasil dan variasi kinerja setiap metode dapat
+    dievaluasi.
+
+    \item
+    Eksperimen interpolasi antara representasi \texttt{raw} dan
+    \texttt{soft} hanya dilakukan pada benchmark HumanEval+ dengan
+    100 soal dan satu kali pengujian. Hasil pada $\alpha=0{,}25$
+    menunjukkan penurunan akurasi dibandingkan kondisi \texttt{raw},
+    tetapi penyebab penurunan tersebut belum dapat dipastikan dari
+    eksperimen yang dilakukan. Penelitian selanjutnya disarankan
+    mengulangi eksperimen interpolasi dengan beberapa \textit{seed},
+    memperluas pengujian ke benchmark lain, dan mengevaluasi lebih
+    banyak nilai $\alpha$ untuk memperoleh gambaran yang lebih
+    menyeluruh mengenai hubungan antara perubahan representasi
+    dan akurasi.
+
+    \item
+    Medium teks menggunakan batas konteks sebesar 8.000 karakter.
+    Pemangkasan konteks yang mungkin terjadi dapat memengaruhi
+    informasi yang diterima oleh agen berikutnya. Penelitian
+    selanjutnya disarankan mencatat frekuensi dan jumlah pemangkasan
+    konteks serta mengevaluasi pengaruhnya terhadap akurasi.
+    Selain itu, pengujian dengan batas konteks yang berbeda dapat
+    digunakan untuk mengetahui sensitivitas kinerja sistem terhadap
+    panjang konteks komunikasi.
 
 \end{enumerate}
