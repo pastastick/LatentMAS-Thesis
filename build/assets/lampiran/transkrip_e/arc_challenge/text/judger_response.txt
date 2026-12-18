@@ -1,0 +1,16 @@
+Photosynthesis is the process by which plants use light energy to synthesize glucose (sugar) and release oxygen as a byproduct. This process occurs in two main stages: the light-dependent reactions and the Calvin cycle (light-independent reactions).
+
+To determine which step signals the beginning of photosynthesis, we need to identify the initial event that triggers the process. This event is the **absorption of light energy** by **chlorophyll**, which is located in the chloroplasts of plant cells.
+
+Let’s analyze the options:
+
+- **a: Chemical energy is absorbed through the roots** – This is related to nutrient uptake, not the initiation of photosynthesis.
+- **b: Light energy is converted to chemical energy** – This is a general description of what happens during photosynthesis, but it doesn’t identify the specific starting point.
+- **c: Chlorophyll in the leaf captures light energy** – This is the correct answer. It describes the very first step in photosynthesis — the absorption of light energy by chlorophyll, which starts the light-dependent reactions.
+- **d: Sunlight is converted into chlorophyll** – This is incorrect. Chlorophyll is a pigment, not a product of sunlight.
+
+Thus, the step that signals the beginning of photosynthesis is when **chlorophyll captures light energy**.
+
+$$
+\boxed{C}
+$$

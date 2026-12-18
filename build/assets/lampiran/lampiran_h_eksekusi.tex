@@ -1,0 +1,27 @@
+\chapter{EKSEKUSI DAN PIPELINE MAS}
+\label{lampiran:kode-pipeline}
+Lampiran ini menampilkan kode yang menjalankan satu sel eksperimen benchmark dan meneruskan satu soal melalui rantai multi-agen. Proses dalam satu sel mengikuti urutan Planner, Critic, Refiner, lalu Judger; hasil Judger kemudian diteruskan ke fungsi evaluasi.
+
+\section*{Lampiran 1. \texttt{build\_backend()}}
+Fungsi ini membangun backend LLM, meneruskan metode dan parameter laten melalui environment variable, serta menetapkan direktori penyimpanan transkrip panggilan LLM.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/run_bench.py\#L58-L92}{\texttt{backend/bench/run\_bench.py}}.
+\lstinputlisting[style=kodepython,caption={Fungsi build\_backend.}]{build/assets/lampiran/kode/h_build_backend.py}
+
+\section*{Lampiran 2. \texttt{run\_cell()}}
+Fungsi ini memuat soal, membentuk backend dan objek pipeline, menjalankan setiap soal, mengevaluasi jawaban, serta menyimpan metadata dan ringkasan hasil untuk satu sel eksperimen.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/run_bench.py\#L95-L175}{\texttt{backend/bench/run\_bench.py}}.
+\lstinputlisting[style=kodepython,caption={Fungsi run\_cell.}]{build/assets/lampiran/kode/h_run_cell.py}
+
+\section*{Lampiran 3. \texttt{main()}}
+Fungsi utama mendefinisikan argumen CLI, memanggil satu sel benchmark, dan menyimpan hasilnya ke berkas JSON.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/run_bench.py\#L177-L231}{\texttt{backend/bench/run\_bench.py}}.
+\lstinputlisting[style=kodepython,caption={Fungsi main pada runner benchmark.}]{build/assets/lampiran/kode/h_main.py}
+
+\section*{Lampiran 4. \texttt{BenchOutput} dan \texttt{BenchPipeline}}
+\texttt{BenchOutput} menyimpan jawaban, jejak agen, durasi, dan pesan kesalahan. Kelas \texttt{BenchPipeline} mengatur urutan agen, menentukan mode komunikasi per agen, serta menjalankan satu soal hingga keluaran Judger tersedia.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/pipeline.py\#L50-L155}{\texttt{backend/bench/pipeline.py}}.
+\lstinputlisting[style=kodepython,caption={Kelas BenchOutput dan BenchPipeline.}]{build/assets/lampiran/kode/h_pipeline.py}

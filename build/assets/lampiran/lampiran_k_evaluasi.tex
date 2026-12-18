@@ -1,0 +1,33 @@
+\chapter{EVALUASI JAWABAN DAN METRIK}
+\label{lampiran:kode-evaluasi}
+Lampiran ini menyajikan komponen evaluasi jawaban Judger untuk tiga keluarga tugas. Fungsi-fungsi berikut berada pada modul sumber yang sama, tetapi ditampilkan dalam listing terpisah agar peran dan alur evaluasinya mudah ditelusuri.
+
+\section*{Lampiran 1. Normalisasi dan Ekstraksi Jawaban Kotak}
+Fungsi \texttt{normalize\_answer()} menyeragamkan jawaban sebelum dibandingkan. Fungsi \texttt{extract\_boxed\_answer()} mengambil isi kotak \texttt{\textbackslash boxed\{\ldots\}}; apabila kotak tidak ditemukan, fungsi mengambil angka terakhir dari teks.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/scoring.py\#L35-L47}{\texttt{backend/bench/scoring.py}, baris 35--47}.
+\lstinputlisting[style=kodepython,caption={Fungsi normalize\_answer dan extract\_boxed\_answer.}]{build/assets/lampiran/kode/k_extract_boxed.py}
+
+\section*{Lampiran 2. Ekstraksi Kode Python}
+Fungsi \texttt{extract\_python\_block()} mengambil blok kode Python terakhir dari respons Judger. Blok ini menjadi kandidat program yang akan diuji pada HumanEval+.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/scoring.py\#L49-L53}{\texttt{backend/bench/scoring.py}, baris 49--53}.
+\lstinputlisting[style=kodepython,caption={Fungsi extract\_python\_block.}]{build/assets/lampiran/kode/k_extract_python.py}
+
+\section*{Lampiran 3. Eksekusi Kode dengan Batas Waktu}
+Fungsi \texttt{\_worker()} menjalankan kode kandidat pada proses terpisah dan merekam status eksekusinya. Fungsi \texttt{run\_with\_timeout()} menunggu hingga batas waktu; proses dihentikan apabila belum selesai.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/scoring.py\#L55-L75}{\texttt{backend/bench/scoring.py}, baris 55--75}.
+\lstinputlisting[style=kodepython,caption={Fungsi \_worker dan run\_with\_timeout.}]{build/assets/lampiran/kode/k_timeout.py}
+
+\section*{Lampiran 4. Penilaian Satu Jawaban}
+Fungsi \texttt{score\_item()} menentukan kebenaran dan kesesuaian format berdasarkan keluarga tugas. Untuk HumanEval+, fungsi menggabungkan kode kandidat dengan test harness dan menjalankannya melalui \texttt{run\_with\_timeout()}. Untuk GSM8K dan ARC-Challenge, fungsi membandingkan jawaban hasil ekstraksi dengan kunci.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/scoring.py\#L77-L102}{\texttt{backend/bench/scoring.py}, baris 77--102}.
+\lstinputlisting[style=kodepython,caption={Fungsi score\_item.}]{build/assets/lampiran/kode/k_score_item.py}
+
+\section*{Lampiran 5. Agregasi Metrik}
+Fungsi \texttt{summarize()} menghitung jumlah soal, jumlah jawaban benar, akurasi, dan format rate dari seluruh hasil dalam satu sel eksperimen.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/scoring.py\#L104-L130}{\texttt{backend/bench/scoring.py}, baris 104--130}.
+\lstinputlisting[style=kodepython,caption={Fungsi summarize.}]{build/assets/lampiran/kode/k_summarize.py}

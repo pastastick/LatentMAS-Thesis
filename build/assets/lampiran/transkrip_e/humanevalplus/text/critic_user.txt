@@ -1,0 +1,39 @@
+Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:
+```python
+YOUR_PYTHON_CODE
+```:
+from typing import List
+
+
+def has_close_elements(numbers: List[float], threshold: float) -> bool:
+    """ Check if in given list of numbers, are any two numbers closer to each other than
+    given threshold.
+    >>> has_close_elements([1.0, 2.0, 3.0], 0.5)
+    False
+    >>> has_close_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)
+    True
+    """
+
+
+
+You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.
+
+#### Plan from Planner Agent:
+[planner]:
+- **Understand the Problem**: The goal is to determine if there are any two numbers in the list that are closer to each other than the given threshold.  
+- **Approach**: Sort the list first, as sorting allows us to compare adjacent elements efficiently, which reduces the time complexity.  
+- **Iterate Through Sorted List**: For each pair of consecutive elements in the sorted list, calculate the absolute difference and check if it is less than the threshold.  
+- **Return Result**: If any such pair is found, return `True`; otherwise, after checking all pairs, return `False`.  
+- **Handle Edge Cases**: Ensure the function handles empty lists or lists with only one element appropriately (return `False` in those cases).  
+- **Implement the Function**: Write the Python function using the above logic, including type hints and docstring.  
+- **Include Test Cases**: Add doctest examples to verify the correctness of the implementation.
+
+Review the plan and question and output:
+(1) original plan contents
+(2) constructive feedback on the original plan.
+
+Format your response as follows:
+Original Plan: [Copy the provided Planner Agent's plan here]
+Feedback: [Your detailed feedback to improve the plan here]
+
+Now, output your response below:

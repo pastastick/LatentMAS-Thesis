@@ -1,0 +1,27 @@
+\chapter{KONFIGURASI DAN PEMBENTUKAN EKSPERIMEN}
+\label{lampiran:kode-konfigurasi}
+Lampiran ini menampilkan konfigurasi yang membentuk sel eksperimen benchmark serta fungsi yang menurunkan konfigurasi tersebut menjadi perintah eksekusi. Cuplikan diambil dari berkas konfigurasi dan generator perintah pada repository.
+
+\section*{Lampiran 1. Konfigurasi Matriks Benchmark}
+Konfigurasi berikut memuat model, parameter langkah laten, benchmark, batas 100 soal, seed pemilihan, parameter generasi, dan metrik yang direkam. Bagian lengan faktor tidak disertakan karena bukan bagian dari eksperimen benchmark yang dibahas pada lampiran ini.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/configs/matriks.yaml\#L19-L95}{\texttt{code/komputation/configs/matriks.yaml}}.
+\lstinputlisting[style=kodeyaml,caption={Cuplikan konfigurasi matriks benchmark.}]{build/assets/lampiran/kode/f_matriks_bench.yaml}
+
+\section*{Lampiran 2. \texttt{load\_cfg()}}
+Fungsi ini membaca konfigurasi YAML dan mengubahnya menjadi struktur dictionary Python yang digunakan oleh generator perintah.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/scripts/gen_perintah.py\#L35-L37}{\texttt{scripts/gen\_perintah.py}}.
+\lstinputlisting[style=kodepython,caption={Fungsi load\_cfg.}]{build/assets/lampiran/kode/f_load_cfg.py}
+
+\section*{Lampiran 3. \texttt{\_latent\_modes()}}
+Fungsi ini mengambil daftar mode langkah laten dari konfigurasi utama dan mempertahankan kompatibilitas dengan kunci kontrol pada konfigurasi versi sebelumnya.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/scripts/gen_perintah.py\#L39-L52}{\texttt{scripts/gen\_perintah.py}}.
+\lstinputlisting[style=kodepython,caption={Fungsi \_latent\_modes.}]{build/assets/lampiran/kode/f_latent_modes.py}
+
+\section*{Lampiran 4. \texttt{bench\_commands()}}
+Fungsi ini membentuk daftar perintah eksekusi untuk setiap benchmark, seed, medium komunikasi, dan metode laten. Sel teks dijalankan satu kali, sedangkan sel KV dibentuk menurut kombinasi metode dan medium pada konfigurasi.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/scripts/gen_perintah.py\#L54-L112}{\texttt{scripts/gen\_perintah.py}}.
+\lstinputlisting[style=kodepython,caption={Fungsi bench\_commands.}]{build/assets/lampiran/kode/f_bench_commands.py}

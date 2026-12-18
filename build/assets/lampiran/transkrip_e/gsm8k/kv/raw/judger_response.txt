@@ -1,0 +1,23 @@
+To solve the problem, we can follow these steps:
+
+1. **Define variables** for the number of silver coins and goldcoins.
+   - Let $ S $ represent the number of silver coins.
+   - Since there are 30 more gold coins than silver coins, the number of gold coins is $ S + 30 $.
+
+2. **Set up an equation** based on the total number of coins.
+   - The total number of coins is given as 110, so:
+     $$
+     S + (S + 30) = 110
+     $$
+
+3. **Simplify and solve the equation** to find the value of $ S $ (silver coins).
+   - Combine like terms: $ 2S + 30 = 110 $
+   - Subtract 30 from both sides: $ 2S = 80 $
+   - Divide by 2: $ S = 40 $
+
+4. **Calculate the number of gold coins** using the expression $ S + 30 $.
+   - Substitute $ S = 40 $: $ 40 + 30 = 70 $
+
+$$
+\boxed{70}
+$$

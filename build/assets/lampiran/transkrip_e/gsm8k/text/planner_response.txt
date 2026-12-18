@@ -1,0 +1,6 @@
+- Identify the total number of coins: 110.  
+- Let the number of silver coins be represented by a variable (e.g., S).  
+- Express the number of gold coins in terms of silver coins: Gold = S + 30.  
+- Set up an equation using the total number of coins: S + (S + 30) = 110.  
+- Solve the equation to find the value of S (silver coins).  
+- Use the value of S to calculate the number of gold coins.

@@ -1,0 +1,11 @@
+Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?
+
+You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.
+
+You are provided with:
+(1) latent-format information: a previous plan with feedback
+(2) text-format information: the input question you need to solve.
+
+Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.
+
+Now, output your refined plan below:

@@ -1,0 +1,51 @@
+To solve the problem step-by-step:
+
+1. **Identify the total number of coins:**  
+   Gretchen has a total of 110 coins.
+
+2. **Let the number of silver coins be $ S $:**  
+   We define $ S $ as the number of silver coins.
+
+3. **Express the number of gold coins in terms of silver coins:**  
+   It is given that there are 30 more gold coins than silver coins, so the number of gold coins is:  
+   $$
+   G = S + 30
+   $$
+
+4. **Set up the equation using the total number of coins:**  
+   The total number of coins is the sum of silver and gold coins:  
+   $$
+   S + G = 110
+   $$  
+   Substitute $ G = S + 30 $ into the equation:  
+   $$
+   S + (S + 30) = 110
+   $$
+
+5. **Simplify and solve the equation:**  
+   Combine like terms:  
+   $$
+   2S + 30 = 110
+   $$  
+   Subtract 30 from both sides:  
+   $$
+   2S = 80
+   $$  
+   Divide both sides by 2:  
+   $$
+   S = 40
+   $$
+
+6. **Calculate the number of gold coins:**  
+   Use the expression $ G = S + 30 $:  
+   $$
+   G = 40 + 30 = 70
+   $$
+
+7. **Verify the solution:**  
+   Total coins = Silver + Gold = $ 40 + 70 = 110 $, which matches the given total.
+
+**Final Answer:**  
+$$
+\boxed{70}
+$$

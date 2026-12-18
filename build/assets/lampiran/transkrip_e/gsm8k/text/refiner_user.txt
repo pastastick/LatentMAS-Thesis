@@ -1,0 +1,28 @@
+Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?
+
+You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.
+
+#### Original Plan and Critic Feedback:
+[planner]:
+- Identify the total number of coins: 110.  
+- Let the number of silver coins be represented by a variable (e.g., S).  
+- Express the number of gold coins in terms of silver coins: Gold = S + 30.  
+- Set up an equation using the total number of coins: S + (S + 30) = 110.  
+- Solve the equation to find the value of S (silver coins).  
+- Use the value of S to calculate the number of gold coins.
+
+[critic]:
+Original Plan:  
+- Identify the total number of coins: 110.  
+- Let the number of silver coins be represented by a variable (e.g., S).  
+- Express the number of gold coins in terms of silver coins: Gold = S + 30.  
+- Set up an equation using the total number of coins: S + (S + 30) = 110.  
+- Solve the equation to find the value of S (silver coins).  
+- Use the value of S to calculate the number of gold coins.
+
+Feedback:  
+The plan is logically sound and follows a clear problem-solving approach. It correctly identifies the key variables and sets up the equation based on the information provided. The steps are well-structured and lead to the correct solution. However, to make the plan even clearer for someone learning algebra, it could include a brief explanation of why the equation is set up that way (i.e., that the total number of coins is the sum of silver and gold coins). Additionally, explicitly showing the solving process step-by-step (e.g., simplifying the equation, solving for S, and then calculating the number of gold coins) would enhance clarity and understanding.
+
+Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.
+
+Now, output your refined plan below:

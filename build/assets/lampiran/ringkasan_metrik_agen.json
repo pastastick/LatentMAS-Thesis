@@ -1,0 +1,151 @@
+{
+  "source": "bench(1).zip, *_raw_text_s0.md",
+  "deduplication": "one observation per unique Call ID; duplicate blocks checked for identical metadata",
+  "records": [
+    {
+      "benchmark": "GSM8K",
+      "task": "gsm8k",
+      "role": "planner",
+      "n": 100,
+      "input_mean": 163.38,
+      "output_mean": 108.23,
+      "duration_mean": 6.142294
+    },
+    {
+      "benchmark": "GSM8K",
+      "task": "gsm8k",
+      "role": "critic",
+      "n": 100,
+      "input_mean": 310.34,
+      "output_mean": 277.25,
+      "duration_mean": 15.954509
+    },
+    {
+      "benchmark": "GSM8K",
+      "task": "gsm8k",
+      "role": "refiner",
+      "n": 100,
+      "input_mean": 555.59,
+      "output_mean": 204.49,
+      "duration_mean": 11.842208
+    },
+    {
+      "benchmark": "GSM8K",
+      "task": "gsm8k",
+      "role": "judger",
+      "n": 100,
+      "input_mean": 793.09,
+      "output_mean": 254.74,
+      "duration_mean": 15.182099
+    },
+    {
+      "benchmark": "ARC-Challenge",
+      "task": "arc_challenge",
+      "role": "planner",
+      "n": 100,
+      "input_mean": 162.82,
+      "output_mean": 133.55,
+      "duration_mean": 9.305007
+    },
+    {
+      "benchmark": "ARC-Challenge",
+      "task": "arc_challenge",
+      "role": "critic",
+      "n": 100,
+      "input_mean": 335.34,
+      "output_mean": 292.09,
+      "duration_mean": 20.462404
+    },
+    {
+      "benchmark": "ARC-Challenge",
+      "task": "arc_challenge",
+      "role": "refiner",
+      "n": 100,
+      "input_mean": 595.43,
+      "output_mean": 283.98,
+      "duration_mean": 19.710306
+    },
+    {
+      "benchmark": "ARC-Challenge",
+      "task": "arc_challenge",
+      "role": "judger",
+      "n": 100,
+      "input_mean": 941.42,
+      "output_mean": 371.37,
+      "duration_mean": 26.404665
+    },
+    {
+      "benchmark": "HumanEval+",
+      "task": "humanevalplus",
+      "role": "planner",
+      "n": 100,
+      "input_mean": 265.76,
+      "output_mean": 170.52,
+      "duration_mean": 11.546452
+    },
+    {
+      "benchmark": "HumanEval+",
+      "task": "humanevalplus",
+      "role": "critic",
+      "n": 100,
+      "input_mean": 475.29,
+      "output_mean": 393.78,
+      "duration_mean": 26.788984
+    },
+    {
+      "benchmark": "HumanEval+",
+      "task": "humanevalplus",
+      "role": "refiner",
+      "n": 100,
+      "input_mean": 837.07,
+      "output_mean": 294.72,
+      "duration_mean": 20.426413
+    },
+    {
+      "benchmark": "HumanEval+",
+      "task": "humanevalplus",
+      "role": "judger",
+      "n": 100,
+      "input_mean": 1215.81,
+      "output_mean": 138.18,
+      "duration_mean": 10.08982
+    }
+  ],
+  "aggregates_per_question": [
+    {
+      "benchmark": "GSM8K",
+      "input_total": 1822.4,
+      "output_total": 844.71,
+      "duration_total": 49.12111
+    },
+    {
+      "benchmark": "ARC-Challenge",
+      "input_total": 2035.0099999999998,
+      "output_total": 1080.99,
+      "duration_total": 75.882382
+    },
+    {
+      "benchmark": "HumanEval+",
+      "input_total": 2793.93,
+      "output_total": 997.2,
+      "duration_total": 68.851669
+    }
+  ],
+  "audit": [
+    {
+      "benchmark": "GSM8K",
+      "unique_calls": 400,
+      "repeated_blocks_removed": 400
+    },
+    {
+      "benchmark": "ARC-Challenge",
+      "unique_calls": 400,
+      "repeated_blocks_removed": 400
+    },
+    {
+      "benchmark": "HumanEval+",
+      "unique_calls": 400,
+      "repeated_blocks_removed": 400
+    }
+  ]
+}

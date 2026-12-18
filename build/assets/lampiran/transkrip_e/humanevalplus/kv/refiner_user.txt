@@ -1,0 +1,25 @@
+Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:
+```python
+YOUR_PYTHON_CODE
+```:
+from typing import List
+
+
+def has_close_elements(numbers: List[float], threshold: float) -> bool:
+    """ Check if in given list of numbers, are any two numbers closer to each other than
+    given threshold.
+    >>> has_close_elements([1.0, 2.0, 3.0], 0.5)
+    False
+    >>> has_close_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)
+    True
+    """
+
+You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.
+
+You are provided with:
+(1) latent-format information: a previous plan with feedback
+(2) text-format information: the input question you need to solve.
+
+Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.
+
+Now, output your refined plan below:

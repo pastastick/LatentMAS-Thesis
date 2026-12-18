@@ -1,0 +1,56 @@
+% Definisi tampilan kode untuk Lampiran F-K.
+\lstdefinelanguage{YAML}{
+  morecomment=[l]{\#},
+  morestring=[b]',
+  morestring=[b]",
+  sensitive=false
+}
+\lstdefinestyle{kodepython}{
+  language=Python,
+  basicstyle=\ttfamily\fontsize{6.2}{7.1}\selectfont,
+  keywordstyle=\bfseries,
+  showstringspaces=false,
+  keepspaces=true,
+  columns=fullflexible,
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  framerule=0.25pt,
+  framesep=2pt,
+  aboveskip=3pt,
+  belowskip=4pt,
+  tabsize=4,
+  numbers=none,
+  literate={—}{{---}}1 {→}{{$\rightarrow$}}1
+}
+\lstdefinestyle{kodeyaml}{
+  language=YAML,
+  basicstyle=\ttfamily\fontsize{6.2}{7.1}\selectfont,
+  showstringspaces=false,
+  keepspaces=true,
+  columns=fullflexible,
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  framerule=0.25pt,
+  framesep=2pt,
+  aboveskip=3pt,
+  belowskip=4pt,
+  tabsize=2,
+  numbers=none
+}
+\renewcommand{\lstlistingname}{Kode}
+\renewcommand{\thelstlisting}{\thechapter.\arabic{lstlisting}}
+\makeatletter
+\@addtoreset{lstlisting}{chapter}
+\makeatother
+\lstset{inputencoding=utf8}
+\sloppy
+\emergencystretch=2em
+
+\input{build/assets/lampiran/lampiran_f_konfigurasi}
+\input{build/assets/lampiran/lampiran_g_dataset}
+\input{build/assets/lampiran/lampiran_h_eksekusi}
+\input{build/assets/lampiran/lampiran_i_agen}
+\input{build/assets/lampiran/lampiran_j_metode_laten}
+\input{build/assets/lampiran/lampiran_k_evaluasi}

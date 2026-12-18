@@ -1,0 +1,1 @@
+Kunci evaluasi HumanEval+ berupa test harness EvalPlus yang memuat fungsi pemeriksaan dan kasus-kasus uji. Tidak ada satu jawaban teks kanonis. Test harness lengkap untuk sampel ini disertakan dalam arsip sumber sebagai `results/bench/bench_humanevalplus_raw_text_s0.json` dan pada transkrip benchmark.

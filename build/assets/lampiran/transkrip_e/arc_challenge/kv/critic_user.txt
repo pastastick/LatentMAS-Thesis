@@ -1,0 +1,19 @@
+Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?
+a: Chemical energy is absorbed through the roots.
+b: Light energy is converted to chemical energy.
+c: Chlorophyll in the leaf captures light energy.
+d: Sunlight is converted into chlorophyll.
+
+You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.
+
+The plan information is provided in latent KV representation format.
+
+Review the plan and question and output:
+(1) original plan contents
+(2) constructive feedback on the original plan.
+
+Format your response as follows:
+Original Plan: [Copy the provided Planner Agent's plan here]
+Feedback: [Your detailed feedback to improve the plan here]
+
+Now, output your response below:

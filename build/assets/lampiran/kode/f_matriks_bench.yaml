@@ -1,0 +1,26 @@
+model: "Qwen/Qwen3-8B"
+latent_modes: [raw, soft, sample, gumbel, moi]
+latent_steps: 10
+latent_temp: 0.7
+latent_beta: 1.0
+early_stop_cos: 0.999
+comm_modes: [kv, kv_and_text]
+comm_mode_tanpa_laten: text
+baseline: true
+bench:
+  tasks:
+    math: gsm8k
+    commonsense: arc_challenge
+    code: humanevalplus
+  limit: 100
+  comm_mode_lampiran: kv_and_text
+  limit_lampiran: 5
+  sample_seed: 0
+  seeds: [0]
+  temperature: 0.6
+  top_p: 0.95
+  max_new_tokens: 2048
+  metrik:
+    - accuracy
+    - format_rate
+    - total_time_s

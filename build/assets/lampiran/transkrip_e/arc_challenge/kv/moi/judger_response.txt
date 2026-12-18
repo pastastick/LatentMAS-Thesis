@@ -1,0 +1,9 @@
+The end result of photosynthesis is the production of sugar and oxygen, which occurs in the light-dependent and light-independent reactions. To identify the beginning of photosynthesis, we need to find the step that initiates the process.
+
+- Photosynthesis begins when light energy is absorbed by chlorophyll in the chloroplasts of plant cells.
+- This absorption of light energy triggers the light-dependent reactions, which produce ATP and NADPH.
+- Among the options, **option c** states that "Chlorophyll in the leaf captures light energy," which directly corresponds to the initiation of photosynthesis.
+
+$$
+\boxed{C}
+$$

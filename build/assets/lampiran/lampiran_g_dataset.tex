@@ -1,0 +1,39 @@
+\chapter{DATASET BENCHMARK}
+\label{lampiran:kode-dataset}
+Lampiran ini menyajikan pemetaan sumber dataset, pembentukan pertanyaan dan kunci evaluasi, serta pemilihan subsampel. Seluruh data diambil dari split \texttt{test}; fungsi \texttt{load\_task()} mengambil 100 soal secara reproducible dengan seed pemilihan yang sama.
+
+\section*{Lampiran 1. Objek \texttt{TASKS} dan Konstanta Pendukung}
+Objek \texttt{TASKS} memetakan nama benchmark ke repository dataset, konfigurasi, split, dan keluarga tugas. Konstanta pendamping memetakan label ARC-Challenge dan menetapkan awalan prompt HumanEval+.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/data.py\#L27-L43}{\texttt{backend/bench/data.py}, baris 27--43}.
+\lstinputlisting[style=kodepython,caption={Objek TASKS dan konstanta pendamping.}]{build/assets/lampiran/kode/g_tasks.py}
+
+\section*{Lampiran 2. Fungsi Pembantu Dataset}
+Fungsi \texttt{\_normalize()} menyeragamkan kunci. Fungsi \texttt{\_extract\_gold\_gsm8k()} mengambil angka setelah penanda \texttt{\#\#\#\#}, sedangkan \texttt{\_map\_arc\_label()} memetakan label pilihan ARC menjadi huruf.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/data.py\#L44-L57}{\texttt{backend/bench/data.py}, baris 44--57}.
+\lstinputlisting[style=kodepython,caption={Fungsi normalisasi, ekstraksi kunci, dan pemetaan label.}]{build/assets/lampiran/kode/g_helpers.py}
+
+\section*{Lampiran 3. Fungsi \texttt{\_load\_gsm8k()}}
+Fungsi ini memuat GSM8K dari repository \texttt{openai/gsm8k}, lalu membentuk objek soal yang berisi pertanyaan, solusi referensi, kunci numerik, dan keluarga tugas.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/data.py\#L59-L73}{\texttt{backend/bench/data.py}, baris 59--73}.
+\lstinputlisting[style=kodepython,caption={Fungsi \_load\_gsm8k.}]{build/assets/lampiran/kode/g_load_gsm8k.py}
+
+\section*{Lampiran 4. Fungsi \texttt{\_load\_arc\_challenge()}}
+Fungsi ini memuat ARC-Challenge, menyusun opsi jawaban menjadi satu teks pertanyaan, dan mengubah \texttt{answerKey} menjadi label standar \texttt{a} sampai \texttt{d}.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/data.py\#L75-L94}{\texttt{backend/bench/data.py}, baris 75--94}.
+\lstinputlisting[style=kodepython,caption={Fungsi \_load\_arc\_challenge.}]{build/assets/lampiran/kode/g_load_arc.py}
+
+\section*{Lampiran 5. Fungsi \texttt{\_load\_humanevalplus()}}
+Fungsi ini membentuk prompt pemrograman dari spesifikasi fungsi HumanEval+ serta menyiapkan test harness yang digunakan untuk menguji kode kandidat.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/data.py\#L96-L121}{\texttt{backend/bench/data.py}, baris 96--121}.
+\lstinputlisting[style=kodepython,caption={Fungsi \_load\_humanevalplus.}]{build/assets/lampiran/kode/g_load_humanevalplus.py}
+
+\section*{Lampiran 6. Fungsi \texttt{load\_task()}}
+Fungsi ini memilih subsampel acak yang reproducible menggunakan generator yang dibentuk dari nama benchmark, seed, dan limit. Pemetaan \texttt{\_LOADERS} menghubungkan nama dataset dengan fungsi pemuatnya; indeks yang dipilih diurutkan kembali agar urutan soal stabil.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/data.py\#L109-L155}{\texttt{backend/bench/data.py}, baris 109--155}.
+\lstinputlisting[style=kodepython,caption={Pemetaan loader dan fungsi load\_task.}]{build/assets/lampiran/kode/g_load_task.py}

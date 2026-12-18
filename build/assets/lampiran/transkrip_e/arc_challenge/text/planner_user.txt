@@ -1,0 +1,12 @@
+You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.
+
+#### Input Question:
+The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?
+a: Chemical energy is absorbed through the roots.
+b: Light energy is converted to chemical energy.
+c: Chlorophyll in the leaf captures light energy.
+d: Sunlight is converted into chlorophyll.
+
+Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.
+
+Now output your plan to solve the question below:

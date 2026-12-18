@@ -1,0 +1,17 @@
+Let $ g $ represent the number of gold coins and $ s $ represent the number of silver coins.  
+We are given two pieces of information:  
+1. The total number of coins is 110: $ g + s = 110 $  
+2. There are 30 more gold coins than silver coins: $ g = s + 30 $  
+
+Substitute the second equation into the first:  
+$ (s + 30) + s = 110 $  
+
+Simplify and solve for $ s $:  
+$ 2s + 30 = 110 $  
+$ 2s = 80 $  
+$ s = 40 $  
+
+Now substitute $ s = 40 $ back into the second equation to find $ g $:  
+$ g = 40 + 30 = 70 $  
+
+Final Answer: $\boxed{70}$

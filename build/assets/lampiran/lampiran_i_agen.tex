@@ -1,0 +1,26 @@
+\chapter{AGEN, PROMPT, DAN MEDIUM KOMUNIKASI}
+\label{lampiran:kode-agen}
+Lampiran ini memuat template prompt dan komponen agen yang merender prompt, menjalankan pemanggilan backend, serta mengatur keluaran teks atau KV-cache. Template prompt ditampilkan sesuai berkas sumber; cuplikan Python menampilkan spesifikasi agen dan jalur eksekusinya.
+
+\section*{Lampiran 1. Template Prompt Benchmark}
+Berkas ini mendefinisikan system prompt dan user prompt Planner, Critic, Refiner, dan Judger. Variabel seperti \texttt{question}, \texttt{context}, \texttt{handoff}, dan \texttt{task\_family} diisi ketika pipeline menjalankan agen.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/prompts/bench.yaml}{\texttt{backend/prompts/bench.yaml}}.
+\lstinputlisting[style=kodeyaml,caption={Template prompt keempat agen.}]{build/assets/lampiran/kode/i_bench.yaml}
+
+\section*{Lampiran 2. \texttt{AgentSpec}, \texttt{AgentResult}, dan \texttt{LatentAgent}}
+\texttt{AgentSpec} menyimpan konfigurasi per agen, termasuk prompt, mode, batas generasi, dan parser. \texttt{AgentResult} menyimpan keluaran teks atau KV-cache beserta token, durasi, dan informasi langkah laten. Kelas \texttt{LatentAgent} menyediakan \texttt{render()} untuk mengisi template Jinja dan \texttt{run()} untuk memanggil backend serta membentuk hasil agen.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/mas/agent.py\#L59-L250}{\texttt{backend/mas/agent.py}}.
+
+\section*{Lampiran 3. \texttt{\_load\_specs()}}
+Fungsi ini membaca konfigurasi agen dari YAML dan mengubah setiap entri menjadi objek \texttt{AgentSpec}. Fungsi ini tercantum pada bagian akhir cuplikan yang sama.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/mas/agent.py\#L286-L307}{\texttt{backend/mas/agent.py}}.
+\lstinputlisting[style=kodepython,caption={Struktur AgentSpec dan AgentResult, kelas LatentAgent, serta loader spesifikasi.}]{build/assets/lampiran/kode/i_agents.py}
+
+\section*{Lampiran 4. \texttt{LocalLLMBackend.run()}}
+Method ini menjadi titik masuk pemanggilan model untuk tiga mode keluaran: \texttt{kv\_only}, \texttt{text\_only}, dan \texttt{kv\_and\_text}. Pada mode KV-only, backend menjalankan latent pass tanpa menghasilkan teks; pada mode KV-and-text, backend menjalankan latent pass lalu generasi teks dari KV-cache.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/llm/backend.py\#L262-L625}{\texttt{backend/llm/backend.py}}.
+\lstinputlisting[style=kodepython,caption={Method LocalLLMBackend.run.}]{build/assets/lampiran/kode/i_backend_run.py}

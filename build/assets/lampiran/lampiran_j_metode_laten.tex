@@ -1,0 +1,27 @@
+\chapter{METODE PENALARAN LATEN}
+\label{lampiran:kode-metode-laten}
+Lampiran ini menyajikan implementasi inti formulasi langkah laten dan pembentukan KV-cache. Cuplikan kode menampilkan metode \texttt{raw}, \texttt{soft}, \texttt{sample}, \texttt{moi}, dan \texttt{mix}, beserta proses realignment dan pemanggilan inferensi laten.
+
+\section*{Lampiran 1. \texttt{LATENT\_STEP\_MODES} dan \texttt{latent\_step\_vec()}}
+Konstanta \texttt{LATENT\_STEP\_MODES} mencatat mode yang tersedia pada implementasi. Fungsi \texttt{latent\_step\_vec()} memperlihatkan pembentukan vektor laten untuk metode yang disajikan pada lampiran ini.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/llm/methods.py\#L27-L139}{\texttt{backend/llm/methods.py}}. Cuplikan di bawah menampilkan jalur metode dan helper yang relevan dari implementasi.
+\lstinputlisting[style=kodepython,caption={Mode utama dan fungsi latent\_step\_vec.}]{build/assets/lampiran/kode/j_latent_step.py}
+
+\section*{Lampiran 2. Kelas \texttt{LatentRealigner}}
+Kelas ini membangun matriks realignment berbasis ridge regression antara output embedding dan input embedding, menyimpan matriks pada cache, lalu menerapkannya pada hidden state. Mekanisme ini terutama digunakan oleh metode \texttt{raw}.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/llm/_shared.py\#L685-L843}{\texttt{backend/llm/\_shared.py}}.
+\lstinputlisting[style=kodepython,caption={Kelas LatentRealigner.}]{build/assets/lampiran/kode/j_latent_realigner.py}
+
+\section*{Lampiran 3. Kelas \texttt{\_CoreEngine}}
+Cuplikan kelas ini menampilkan method yang berhubungan langsung dengan langkah laten dan generasi: \texttt{\_latent\_step\_vec()}, \texttt{latent\_pass()}, \texttt{generate\_text()}, dan \texttt{generate\_from\_kv()}. Constructor dan helper lain tetap berada pada file sumber yang ditautkan.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/llm/engine.py\#L182-L865}{\texttt{backend/llm/engine.py}}.
+\lstinputlisting[style=kodepython,caption={Method inti kelas \_CoreEngine.}]{build/assets/lampiran/kode/j_coreengine_methods.py}
+
+\section*{Lampiran 4. \texttt{\_load\_or\_get\_cached\_model()}}
+Fungsi ini memuat model dan tokenizer apabila belum tersedia, lalu menyimpan pasangan model-tokenizer di cache berdasarkan nama model dan perangkat. Instance engine berikutnya dapat menggunakan bobot model yang sama tanpa memuat ulang.
+
+\noindent\textit{Sumber:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/llm/engine.py\#L134-L179}{\texttt{backend/llm/engine.py}}.
+\lstinputlisting[style=kodepython,caption={Fungsi pemuatan dan penggunaan ulang model.}]{build/assets/lampiran/kode/j_cached_model.py}

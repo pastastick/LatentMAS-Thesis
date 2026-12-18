@@ -1,539 +1,303 @@
 \chapter{RESPON MAS}
 \label{lampiran:respon-mas}
-\renewcommand{\tablename}{Lampiran}
-\renewcommand{\thetable}{\arabic{table}}
-\setcounter{table}{0}
-Lampiran ini memperlihatkan keluaran sistem pada satu soal yang sama untuk setiap benchmark. Pada medium teks, prompt dan respons Planner, Critic, Refiner, dan Judger diambil dari transkrip panggilan utama. Pada medium KV-cache, Planner, Critic, dan Refiner bekerja dalam mode \texttt{kv\_only} sehingga tidak menghasilkan respons teks; prompt ketiga agen tersebut ditampilkan dari template yang dirender untuk soal terkait, sedangkan respons tekstual yang tersedia adalah respons Judger dari log eksperimen utama.
+\newcommand{\MasVerbatimFile}[2]{%
+  \par\noindent\textbf{#1}\par
+  \VerbatimInput[breaklines,fontsize=\scriptsize,frame=single,framesep=1.2mm,rulecolor=\color{black!40},fillcolor=\color{black!2}]{#2}%
+  \par\smallskip
+}
+Lampiran ini menyajikan satu sampel soal dan kunci serta transkrip prompt dan respons MAS. Pada medium teks, system prompt, user prompt, dan respons keempat agen diambil dari transkrip panggilan. Pada medium KV-cache, prompt Planner, Critic, dan Refiner dirender dari template sumber karena ketiganya berjalan sebagai \texttt{kv\_only} dan tidak menghasilkan respons teks; respons Judger diambil dari log eksperimen.
 \par\smallskip
-\noindent\footnotesize\textbf{Sumber GitHub:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/build/assets/lampiran/bench}{arsip transkrip eksperimen utama}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/prompts/bench.yaml}{template prompt agen}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/pipeline.py}{pemetaan mode text dan kv}.\par\medskip
-\noindent Sampel yang digunakan adalah soal indeks 0 pada setiap benchmark. Pertanyaan dan kunci disamakan lintas medium dan metode.
+\noindent\footnotesize\textbf{Sumber GitHub:} \href{https://github.com/pastastick/LatentMAS-Thesis/tree/main/build/assets/lampiran/bench}{arsip transkrip benchmark}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/prompts/bench.yaml}{template prompt}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/pipeline.py}{pemetaan medium komunikasi}.\par\medskip
+\noindent Sampel yang digunakan adalah indeks 0 untuk setiap benchmark. Pertanyaan dan kunci diperiksa identik pada medium teks dan seluruh metode KV-cache.
+\noindent Blok teks memakai \texttt{fvextra} dan \texttt{\\VerbatimInput} dengan pemenggalan baris otomatis serta bingkai tipis seragam. Isi dibaca langsung dari berkas teks terpisah sehingga tidak dipadatkan ke dalam satu sel tabel.
+
 \section{GSM8K}
-\subsection*{Medium Teks}
-\noindent Sampel teks diambil dari empat panggilan pertama pada arsip transkrip medium teks utama untuk benchmark ini.
-\begingroup\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Soal dan kunci sampel GSM8K.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?} \\\hline
-Kunci & {\ttfamily\scriptsize 70} \\\hline
-\end{longtable}
-\endgroup
+\noindent\textit{Sumber log:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/build/assets/lampiran/bench/gsm8k_raw_text_s0.md}{medium teks}; \href{https://github.com/pastastick/LatentMAS-Thesis/tree/main/build/assets/lampiran/bench}{arsip log medium KV per metode}.\par\smallskip
+\noindent\textbf{Lampiran 1. Pertanyaan dan kunci sampel GSM8K.}
+\MasVerbatimFile{Pertanyaan}{build/assets/lampiran/transkrip_e/gsm8k/question.txt}
+\MasVerbatimFile{Kunci evaluasi}{build/assets/lampiran/transkrip_e/gsm8k/gold.txt}
+\subsection*{Medium teks}
+Prompt dan respons untuk medium teks berasal dari empat panggilan agen pada log benchmark utama.
 
-\begingroup\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.08\textwidth}|p{0.17\textwidth}|p{0.36\textwidth}|p{0.31\textwidth}|}
-\caption{Prompt dan respons MAS medium teks untuk satu soal GSM8K.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\#\#\# Input Question:\newline Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & {\ttfamily\scriptsize - Identify the total number of coins: 110.  \newline - Let the number of silver coins be represented by a variable (e.g., S).  \newline - Express the number of gold coins in terms of silver coins: Gold = S + 30.  \newline - Set up an equation using the total number of coins: S + (S + 30) = 110.  \newline - Solve the equation to find the value of S (silver coins).  \newline - Use the value of S to calculate the number of gold coins.} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline \#\#\#\# Plan from Planner Agent:\newline [planner]:\newline - Identify the total number of coins: 110.  \newline - Let the number of silver coins be represented by a variable (e.g., S).  \newline - Express the number of gold coins in terms of silver coins: Gold = S + 30.  \newline - Set up an equation using the total number of coins: S + (S + 30) = 110.  \newline - Solve the equation to find the value of S (silver coins).  \newline - Use the value of S to calculate the number of gold coins.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & {\ttfamily\scriptsize Original Plan:  \newline - Identify the total number of coins: 110.  \newline - Let the number of silver coins be represented by a variable (e.g., S).  \newline - Express the number of gold coins in terms of silver coins: Gold = S + 30.  \newline - Set up an equation using the total number of coins: S + (S + 30) = 110.  \newline - Solve the equation to find the value of S (silver coins).  \newline - Use the value of S to calculate the number of gold coins.\newline \newline Feedback:  \newline The plan is logically sound and follows a clear problem-solving approach. It correctly identifies the key variables and sets up the equation based on the information provided. The steps are well-structured and lead to the correct solution. However, to make the plan even clearer for someone learning algebra, it could include a brief explanation of why the equation is set up that way (i.e., that the total number of coins is the sum of silver and gold coins). Additionally, explicitly showing the solving process step-by-step (e.g., simplifying the equation, solving for S, and then calculating the number of gold coins) would enhance clarity and understanding.} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline \#\#\#\# Original Plan and Critic Feedback:\newline [planner]:\newline - Identify the total number of coins: 110.  \newline - Let the number of silver coins be represented by a variable (e.g., S).  \newline - Express the number of gold coins in terms of silver coins: Gold = S + 30.  \newline - Set up an equation using the total number of coins: S + (S + 30) = 110.  \newline - Solve the equation to find the value of S (silver coins).  \newline - Use the value of S to calculate the number of gold coins.\newline \newline [critic]:\newline Original Plan:  \newline - Identify the total number of coins: 110.  \newline - Let the number of silver coins be represented by a variable (e.g., S).  \newline - Express the number of gold coins in terms of silver coins: Gold = S + 30.  \newline - Set up an equation using the total number of coins: S + (S + 30) = 110.  \newline - Solve the equation to find the value of S (silver coins).  \newline - Use the value of S to calculate the number of gold coins.\newline \newline Feedback:  \newline The plan is logically sound and follows a clear problem-solving approach. It correctly identifies the key variables and sets up the equation based on the information provided. The steps are well-structured and lead to the correct solution. However, to make the plan even clearer for someone learning algebra, it could include a brief explanation of why the equation is set up that way (i.e., that the total number of coins is the sum of silver and gold coins). Additionally, explicitly showing the solving process step-by-step (e.g., simplifying the equation, solving for S, and then calculating the number of gold coins) would enhance clarity and understanding.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & {\ttfamily\scriptsize **Refined Step-by-Step Plan:**\newline \newline 1. **Understand the Problem:**  \newline    Gretchen has a total of 110 coins, which include both silver and gold coins. There are 30 more gold coins than silver coins.\newline \newline 2. **Define Variables:**  \newline    Let the number of silver coins be \$ S \$.  \newline    Since there are 30 more gold coins than silver coins, the number of gold coins can be expressed as \$ G = S + 30 \$.\newline \newline 3. **Set Up the Equation:**  \newline    The total number of coins is the sum of silver and gold coins:  \newline    \$\$\newline    S + G = 110\newline    \$\$  \newline    Substitute \$ G = S + 30 \$ into the equation:  \newline    \$\$\newline    S + (S + 30) = 110\newline    \$\$\newline \newline 4. **Solve the Equation:**  \newline    Combine like terms:  \newline    \$\$\newline    2S + 30 = 110\newline    \$\$  \newline    Subtract 30 from both sides:  \newline    \$\$\newline    2S = 80\newline    \$\$  \newline    Divide both sides by 2:  \newline    \$\$\newline    S = 40\newline    \$\$\newline \newline 5. **Find the Number of Gold Coins:**  \newline    Use the expression \$ G = S + 30 \$:  \newline    \$\$\newline    G = 40 + 30 = 70\newline    \$\$\newline \newline 6. **Verify the Solution:**  \newline    Total coins = Silver + Gold = \$ 40 + 70 = 110 \$, which matches the given total.  \newline \newline **Answer:** Gretchen has 70 gold coins.} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a helpful assistant. You are provided with the Refiner Agent's plan as reference and a target question to solve.\newline \newline Refined Plan from Previous Agents:\newline [planner]:\newline - Identify the total number of coins: 110.  \newline - Let the number of silver coins be represented by a variable (e.g., S).  \newline - Express the number of gold coins in terms of silver coins: Gold = S + 30.  \newline - Set up an equation using the total number of coins: S + (S + 30) = 110.  \newline - Solve the equation to find the value of S (silver coins).  \newline - Use the value of S to calculate the number of gold coins.\newline \newline [critic]:\newline Original Plan:  \newline - Identify the total number of coins: 110.  \newline - Let the number of silver coins be represented by a variable (e.g., S).  \newline - Express the number of gold coins in terms of silver coins: Gold = S + 30.  \newline - Set up an equation using the total number of coins: S + (S + 30) = 110.  \newline - Solve the equation to find the value of S (silver coins).  \newline - Use the value of S to calculate the number of gold coins.\newline \newline Feedback:  \newline The plan is logically sound and follows a clear problem-solving approach. It correctly identifies the key variables and sets up the equation based on the information provided. The steps are well-structured and lead to the correct solution. However, to make the plan even clearer for someone learning algebra, it could include a brief explanation of why the equation is set up that way (i.e., that the total number of coins is the sum of silver and gold coins). Additionally, explicitly showing the solving process step-by-step (e.g., simplifying the equation, solving for S, and then calculating the number of gold coins) would enhance clarity and understanding.\newline \newline [refiner]:\newline **Refined Step-by-Step Plan:**\newline \newline 1. **Understand the Problem:**  \newline    Gretchen has a total of 110 coins, which include both silver and gold coins. There are 30 more gold coins than silver coins.\newline \newline 2. **Define Variables:**  \newline    Let the number of silver coins be \$ S \$.  \newline    Since there are 30 more gold coins than silver coins, the number of gold coins can be expressed as \$ G = S + 30 \$.\newline \newline 3. **Set Up the Equation:**  \newline    The total number of coins is the sum of silver and gold coins:  \newline    \$\$\newline    S + G = 110\newline    \$\$  \newline    Substitute \$ G = S + 30 \$ into the equation:  \newline    \$\$\newline    S + (S + 30) = 110\newline    \$\$\newline \newline 4. **Solve the Equation:**  \newline    Combine like terms:  \newline    \$\$\newline    2S + 30 = 110\newline    \$\$  \newline    Subtract 30 from both sides:  \newline    \$\$\newline    2S = 80\newline    \$\$  \newline    Divide both sides by 2:  \newline    \$\$\newline    S = 40\newline    \$\$\newline \newline 5. **Find the Number of Gold Coins:**  \newline    Use the expression \$ G = S + 30 \$:  \newline    \$\$\newline    G = 40 + 30 = 70\newline    \$\$\newline \newline 6. **Verify the Solution:**  \newline    Total coins = Silver + Gold = \$ 40 + 70 = 110 \$, which matches the given total.  \newline \newline **Answer:** Gretchen has 70 gold coins.\newline \newline The plan might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline Now, reason step by step and output the final answer inside \textbackslash{}boxed\{YOUR\_FINAL\_ANSWER\}.} & {\ttfamily\scriptsize To solve the problem step-by-step:\newline \newline 1. **Identify the total number of coins:**  \newline    Gretchen has a total of 110 coins.\newline \newline 2. **Let the number of silver coins be \$ S \$:**  \newline    We define \$ S \$ as the number of silver coins.\newline \newline 3. **Express the number of gold coins in terms of silver coins:**  \newline    It is given that there are 30 more gold coins than silver coins, so the number of gold coins is:  \newline    \$\$\newline    G = S + 30\newline    \$\$\newline \newline 4. **Set up the equation using the total number of coins:**  \newline    The total number of coins is the sum of silver and gold coins:  \newline    \$\$\newline    S + G = 110\newline    \$\$  \newline    Substitute \$ G = S + 30 \$ into the equation:  \newline    \$\$\newline    S + (S + 30) = 110\newline    \$\$\newline \newline 5. **Simplify and solve the equation:**  \newline    Combine like terms:  \newline    \$\$\newline    2S + 30 = 110\newline    \$\$  \newline    Subtract 30 from both sides:  \newline    \$\$\newline    2S = 80\newline    \$\$  \newline    Divide both sides by 2:  \newline    \$\$\newline    S = 40\newline    \$\$\newline \newline 6. **Calculate the number of gold coins:**  \newline    Use the expression \$ G = S + 30 \$:  \newline    \$\$\newline    G = 40 + 30 = 70\newline    \$\$\newline \newline 7. **Verify the solution:**  \newline    Total coins = Silver + Gold = \$ 40 + 70 = 110 \$, which matches the given total.\newline \newline **Final Answer:**  \newline \$\$\newline \textbackslash{}boxed\{70\}\newline \$\$} \\\hline
-\end{longtable}
-\endgroup
-
+\subsubsection*{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/gsm8k/text/planner_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/text/planner_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/gsm8k/text/planner_response.txt}
+\subsubsection*{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/gsm8k/text/critic_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/text/critic_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/gsm8k/text/critic_response.txt}
+\subsubsection*{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/gsm8k/text/refiner_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/text/refiner_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/gsm8k/text/refiner_response.txt}
+\subsubsection*{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/gsm8k/text/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/text/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/gsm8k/text/judger_response.txt}
 \subsection*{Medium KV-cache}
-\noindent Pada mode KV-cache, tiga agen awal memakai \texttt{kv\_only}. Karena itu, transkrip teks tidak menyediakan respons untuk ketiga agen tersebut. Prompt di bawah dirender dari template \texttt{bench.yaml} dengan pertanyaan sampel; kolom respons sengaja tidak diisi. Judger berjalan dalam mode \texttt{kv\_and\_text} dan responsnya diambil dari berkas KV utama.
+Pada medium KV-cache, Planner, Critic, dan Refiner hanya membentuk KV-cache. Promptnya dirender dari template \texttt{bench.yaml} untuk soal yang sama; respons tekstual ketiga agen tersebut memang tidak dihasilkan. Judger menerima konteks laten dan menghasilkan jawaban yang dievaluasi.
+
 \subsubsection*{Metode RAW}
-\begingroup\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel GSM8K pada metode RAW.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?} \\\hline
-Kunci & {\ttfamily\scriptsize 70} \\\hline
-\end{longtable}
-\endgroup
-
-\begingroup\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.39\textwidth}|p{0.29\textwidth}|}
-\caption{Prompt agen dan respons Judger pada medium KV-cache, metode RAW.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline Now, reason step by step and output the final answer inside \textbackslash{}boxed\{YOUR\_FINAL\_ANSWER\}.} & {\ttfamily\scriptsize To solve the problem, we can follow these steps:\newline \newline 1. **Define variables** for the number of silver coins and goldcoins.\newline    - Let \$ S \$ represent the number of silver coins.\newline    - Since there are 30 more gold coins than silver coins, the number of gold coins is \$ S + 30 \$.\newline \newline 2. **Set up an equation** based on the total number of coins.\newline    - The total number of coins is given as 110, so:\newline      \$\$\newline      S + (S + 30) = 110\newline      \$\$\newline \newline 3. **Simplify and solve the equation** to find the value of \$ S \$ (silver coins).\newline    - Combine like terms: \$ 2S + 30 = 110 \$\newline    - Subtract 30 from both sides: \$ 2S = 80 \$\newline    - Divide by 2: \$ S = 40 \$\newline \newline 4. **Calculate the number of gold coins** using the expression \$ S + 30 \$.\newline    - Substitute \$ S = 40 \$: \$ 40 + 30 = 70 \$\newline \newline \$\$\newline \textbackslash{}boxed\{70\}\newline \$\$} \\\hline
-\end{longtable}
-\endgroup
-
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/raw/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/raw/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/gsm8k/kv/raw/judger_response.txt}
 \subsubsection*{Metode SOFT}
-\begingroup\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel GSM8K pada metode SOFT.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?} \\\hline
-Kunci & {\ttfamily\scriptsize 70} \\\hline
-\end{longtable}
-\endgroup
-
-\begingroup\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.39\textwidth}|p{0.29\textwidth}|}
-\caption{Prompt agen dan respons Judger pada medium KV-cache, metode SOFT.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline Now, reason step by step and output the final answer inside \textbackslash{}boxed\{YOUR\_FINAL\_ANSWER\}.} & {\ttfamily\scriptsize Let \$ x \$ be the number of silver coins.  \newline Then the number of gold coins is \$ x + 30 \$.  \newline \newline The total number of coins is given as:  \newline \$\$\newline x + (x + 30) = 110\newline \$\$\newline \newline Simplify and solve for \$ x \$:  \newline \$\$\newline 2x + 30 = 110 \textbackslash{}\textbackslash{}\newline 2x = 80 \textbackslash{}\textbackslash{}\newline x = 40\newline \$\$\newline \newline So, the number of gold coins is:  \newline \$\$\newline x + 30 = 40 + 30 = \textbackslash{}boxed\{70\}\newline \$\$} \\\hline
-\end{longtable}
-\endgroup
-
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/soft/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/soft/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/gsm8k/kv/soft/judger_response.txt}
 \subsubsection*{Metode SAMPLE}
-\begingroup\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel GSM8K pada metode SAMPLE.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?} \\\hline
-Kunci & {\ttfamily\scriptsize 70} \\\hline
-\end{longtable}
-\endgroup
-
-\begingroup\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.39\textwidth}|p{0.29\textwidth}|}
-\caption{Prompt agen dan respons Judger pada medium KV-cache, metode SAMPLE.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline Now, reason step by step and output the final answer inside \textbackslash{}boxed\{YOUR\_FINAL\_ANSWER\}.} & {\ttfamily\scriptsize Let \$ g \$ represent the number of gold coins and \$ s \$ represent the number of silver coins.  \newline We are given two pieces of information:  \newline 1. The total number of coins is 110: \$ g + s = 110 \$  \newline 2. There are 30 more gold coins than silver coins: \$ g = s + 30 \$  \newline \newline Substitute the second equation into the first:  \newline \$ (s + 30) + s = 110 \$  \newline \newline Simplify and solve for \$ s \$:  \newline \$ 2s + 30 = 110 \$  \newline \$ 2s = 80 \$  \newline \$ s = 40 \$  \newline \newline Now substitute \$ s = 40 \$ back into the second equation to find \$ g \$:  \newline \$ g = 40 + 30 = 70 \$  \newline \newline Final Answer: \$\textbackslash{}boxed\{70\}\$} \\\hline
-\end{longtable}
-\endgroup
-
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/sample/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/sample/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/gsm8k/kv/sample/judger_response.txt}
 \subsubsection*{Metode MOI}
-\begingroup\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel GSM8K pada metode MOI.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?} \\\hline
-Kunci & {\ttfamily\scriptsize 70} \\\hline
-\end{longtable}
-\endgroup
-
-\begingroup\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.39\textwidth}|p{0.29\textwidth}|}
-\caption{Prompt agen dan respons Judger pada medium KV-cache, metode MOI.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: Gretchen has 110 coins. There are 30 more gold coins than silver coins. How many gold coins does Gretchen have?\newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline Now, reason step by step and output the final answer inside \textbackslash{}boxed\{YOUR\_FINAL\_ANSWER\}.} & {\ttfamily\scriptsize Let \$ g \$ represent the number of gold coins and \$ s \$ represent the number of silver coins.  \newline We are given two pieces of information:  \newline 1. The total number of coins is 110: \$ g + s = 110 \$  \newline 2. There are 30 more gold coins than silver coins: \$ g = s + 30 \$  \newline \newline Substitute the second equation into the first:  \newline \$ (s + 30) + s = 110 \$  \newline \newline Simplify and solve for \$ s \$:  \newline \$ 2s + 30 = 110 \$  \newline \$ 2s = 80 \$  \newline \$ s = 40 \$  \newline \newline Now substitute \$ s = 40 \$ back into the second equation to find \$ g \$:  \newline \$ g = 40 + 30 = 70 \$  \newline \newline Final Answer: \$\textbackslash{}boxed\{70\}\$} \\\hline
-\end{longtable}
-\endgroup
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/moi/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/gsm8k/kv/moi/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/gsm8k/kv/moi/judger_response.txt}
 
 \section{ARC-Challenge}
-\subsection*{Medium Teks}
-\noindent Sampel teks diambil dari empat panggilan pertama pada arsip transkrip medium teks utama untuk benchmark ini.
-\begingroup\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Soal dan kunci sampel ARC-Challenge.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.} \\\hline
-Kunci & {\ttfamily\scriptsize c} \\\hline
-\end{longtable}
-\endgroup
+\noindent\textit{Sumber log:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/build/assets/lampiran/bench/arc_challenge_raw_text_s0.md}{medium teks}; \href{https://github.com/pastastick/LatentMAS-Thesis/tree/main/build/assets/lampiran/bench}{arsip log medium KV per metode}.\par\smallskip
+\noindent\textbf{Lampiran 1. Pertanyaan dan kunci sampel ARC-Challenge.}
+\MasVerbatimFile{Pertanyaan}{build/assets/lampiran/transkrip_e/arc_challenge/question.txt}
+\MasVerbatimFile{Kunci evaluasi}{build/assets/lampiran/transkrip_e/arc_challenge/gold.txt}
+\subsection*{Medium teks}
+Prompt dan respons untuk medium teks berasal dari empat panggilan agen pada log benchmark utama.
 
-\begingroup\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.08\textwidth}|p{0.17\textwidth}|p{0.36\textwidth}|p{0.31\textwidth}|}
-\caption{Prompt dan respons MAS medium teks untuk satu soal ARC-Challenge.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\#\#\# Input Question:\newline The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & {\ttfamily\scriptsize - **Understand the process of photosynthesis**: Recall that photosynthesis involves converting light energy into chemical energy, primarily occurring in plant cells using chlorophyll.  \newline - **Identify the key stages of photosynthesis**: Recognize that photosynthesis typically consists of two main stages: the light-dependent reactions and the Calvin cycle (light-independent reactions).  \newline - **Determine the starting point**: Identify which step initiates the process by capturing light energy, as this is the first event that triggers photosynthesis.  \newline - **Analyze the options**: Evaluate each choice to find the one that describes the initial capture of light energy, which is necessary to start the process.  \newline - **Select the correct answer**: Choose the option that best represents the first step in the photosynthetic process.} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline \#\#\#\# Plan from Planner Agent:\newline [planner]:\newline - **Understand the process of photosynthesis**: Recall that photosynthesis involves converting light energy into chemical energy, primarily occurring in plant cells using chlorophyll.  \newline - **Identify the key stages of photosynthesis**: Recognize that photosynthesis typically consists of two main stages: the light-dependent reactions and the Calvin cycle (light-independent reactions).  \newline - **Determine the starting point**: Identify which step initiates the process by capturing light energy, as this is the first event that triggers photosynthesis.  \newline - **Analyze the options**: Evaluate each choice to find the one that describes the initial capture of light energy, which is necessary to start the process.  \newline - **Select the correct answer**: Choose the option that best represents the first step in the photosynthetic process.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & {\ttfamily\scriptsize Original Plan:  \newline - **Understand the process of photosynthesis**: Recall that photosynthesis involves converting light energy into chemical energy, primarily occurring in plant cells using chlorophyll.  \newline - **Identify the key stages of photosynthesis**: Recognize that photosynthesis typically consists of two main stages: the light-dependent reactions and the Calvin cycle (light-independent reactions).  \newline - **Determine the starting point**: Identify which step initiates the process by capturing light energy, as this is the first event that triggers photosynthesis.  \newline - **Analyze the options**: Evaluate each choice to find the one that describes the initial capture of light energy, which is necessary to start the process.  \newline - **Select the correct answer**: Choose the option that best represents the first step in the photosynthetic process.\newline \newline Feedback:  \newline The plan is well-structured and covers all essential steps to identify the correct answer. However, it could be improved by explicitly mentioning the role of chlorophyll in capturing light energy and clarifying the distinction between light-dependent and light-independent reactions. Additionally, it would help to emphasize that the beginning of photosynthesis is marked by the absorption of light energy by chlorophyll, which directly leads to the conversion of light energy into chemical energy. This will make the reasoning more precise and aligned with the correct answer.} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline \#\#\#\# Original Plan and Critic Feedback:\newline [planner]:\newline - **Understand the process of photosynthesis**: Recall that photosynthesis involves converting light energy into chemical energy, primarily occurring in plant cells using chlorophyll.  \newline - **Identify the key stages of photosynthesis**: Recognize that photosynthesis typically consists of two main stages: the light-dependent reactions and the Calvin cycle (light-independent reactions).  \newline - **Determine the starting point**: Identify which step initiates the process by capturing light energy, as this is the first event that triggers photosynthesis.  \newline - **Analyze the options**: Evaluate each choice to find the one that describes the initial capture of light energy, which is necessary to start the process.  \newline - **Select the correct answer**: Choose the option that best represents the first step in the photosynthetic process.\newline \newline [critic]:\newline Original Plan:  \newline - **Understand the process of photosynthesis**: Recall that photosynthesis involves converting light energy into chemical energy, primarily occurring in plant cells using chlorophyll.  \newline - **Identify the key stages of photosynthesis**: Recognize that photosynthesis typically consists of two main stages: the light-dependent reactions and the Calvin cycle (light-independent reactions).  \newline - **Determine the starting point**: Identify which step initiates the process by capturing light energy, as this is the first event that triggers photosynthesis.  \newline - **Analyze the options**: Evaluate each choice to find the one that describes the initial capture of light energy, which is necessary to start the process.  \newline - **Select the correct answer**: Choose the option that best represents the first step in the photosynthetic process.\newline \newline Feedback:  \newline The plan is well-structured and covers all essential steps to identify the correct answer. However, it could be improved by explicitly mentioning the role of chlorophyll in capturing light energy and clarifying the distinction between light-dependent and light-independent reactions. Additionally, it would help to emphasize that the beginning of photosynthesis is marked by the absorption of light energy by chlorophyll, which directly leads to the conversion of light energy into chemical energy. This will make the reasoning more precise and aligned with the correct answer.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & {\ttfamily\scriptsize **Refined Plan:**\newline \newline 1. **Understand the process of photosynthesis**: Photosynthesis is the process by which plants convert light energy into chemical energy, using chlorophyll in their chloroplasts.  \newline 2. **Identify the key stages**: Photosynthesis has two main stages: the light-dependent reactions (which occur in the thylakoid membranes) and the Calvin cycle (light-independent reactions, which occur in the stroma).  \newline 3. **Determine the starting point**: The process begins when light energy is captured by chlorophyll, initiating the light-dependent reactions.  \newline 4. **Analyze the options**:  \newline    - Option **a** refers to chemical energy being absorbed through the roots, which is unrelated to the initiation of photosynthesis.  \newline    - Option **b** describes the overall conversion of light to chemical energy but does not specify the initial trigger.  \newline    - Option **c** correctly identifies that chlorophyll in the leaf captures light energy, which is the first step in the process.  \newline    - Option **d** incorrectly states that sunlight is converted into chlorophyll, which is not accurate.  \newline 5. **Select the correct answer**: The correct answer is **c**, as it directly describes the initial step where light energy is captured by chlorophyll, triggering the entire photosynthetic process.} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a helpful assistant. You are provided with the Refiner Agent's plan as reference and a target question to solve.\newline \newline Refined Plan from Previous Agents:\newline [planner]:\newline - **Understand the process of photosynthesis**: Recall that photosynthesis involves converting light energy into chemical energy, primarily occurring in plant cells using chlorophyll.  \newline - **Identify the key stages of photosynthesis**: Recognize that photosynthesis typically consists of two main stages: the light-dependent reactions and the Calvin cycle (light-independent reactions).  \newline - **Determine the starting point**: Identify which step initiates the process by capturing light energy, as this is the first event that triggers photosynthesis.  \newline - **Analyze the options**: Evaluate each choice to find the one that describes the initial capture of light energy, which is necessary to start the process.  \newline - **Select the correct answer**: Choose the option that best represents the first step in the photosynthetic process.\newline \newline [critic]:\newline Original Plan:  \newline - **Understand the process of photosynthesis**: Recall that photosynthesis involves converting light energy into chemical energy, primarily occurring in plant cells using chlorophyll.  \newline - **Identify the key stages of photosynthesis**: Recognize that photosynthesis typically consists of two main stages: the light-dependent reactions and the Calvin cycle (light-independent reactions).  \newline - **Determine the starting point**: Identify which step initiates the process by capturing light energy, as this is the first event that triggers photosynthesis.  \newline - **Analyze the options**: Evaluate each choice to find the one that describes the initial capture of light energy, which is necessary to start the process.  \newline - **Select the correct answer**: Choose the option that best represents the first step in the photosynthetic process.\newline \newline Feedback:  \newline The plan is well-structured and covers all essential steps to identify the correct answer. However, it could be improved by explicitly mentioning the role of chlorophyll in capturing light energy and clarifying the distinction between light-dependent and light-independent reactions. Additionally, it would help to emphasize that the beginning of photosynthesis is marked by the absorption of light energy by chlorophyll, which directly leads to the conversion of light energy into chemical energy. This will make the reasoning more precise and aligned with the correct answer.\newline \newline [refiner]:\newline **Refined Plan:**\newline \newline 1. **Understand the process of photosynthesis**: Photosynthesis is the process by which plants convert light energy into chemical energy, using chlorophyll in their chloroplasts.  \newline 2. **Identify the key stages**: Photosynthesis has two main stages: the light-dependent reactions (which occur in the thylakoid membranes) and the Calvin cycle (light-independent reactions, which occur in the stroma).  \newline 3. **Determine the starting point**: The process begins when light energy is captured by chlorophyll, initiating the light-dependent reactions.  \newline 4. **Analyze the options**:  \newline    - Option **a** refers to chemical energy being absorbed through the roots, which is unrelated to the initiation of photosynthesis.  \newline    - Option **b** describes the overall conversion of light to chemical energy but does not specify the initial trigger.  \newline    - Option **c** correctly identifies that chlorophyll in the leaf captures light energy, which is the first step in the process.  \newline    - Option **d** incorrectly states that sunlight is converted into chlorophyll, which is not accurate.  \newline 5. **Select the correct answer**: The correct answer is **c**, as it directly describes the initial step where light energy is captured by chlorophyll, triggering the entire photosynthetic process.\newline \newline The plan might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline Your final answer must be selected from A,B,C,D. For example \textbackslash{}boxed\{A\}. Do not add any other contents inside the box.\newline \newline Now, reason step by step and output the final answer inside \textbackslash{}boxed\{YOUR\_FINAL\_ANSWER\}.} & {\ttfamily\scriptsize Photosynthesis is the process by which plants use light energy to synthesize glucose (sugar) and release oxygen as a byproduct. This process occurs in two main stages: the light-dependent reactions and the Calvin cycle (light-independent reactions).\newline \newline To determine which step signals the beginning of photosynthesis, we need to identify the initial event that triggers the process. This event is the **absorption of light energy** by **chlorophyll**, which is located in the chloroplasts of plant cells.\newline \newline Let’s analyze the options:\newline \newline - **a: Chemical energy is absorbed through the roots** – This is related to nutrient uptake, not the initiation of photosynthesis.\newline - **b: Light energy is converted to chemical energy** – This is a general description of what happens during photosynthesis, but it doesn’t identify the specific starting point.\newline - **c: Chlorophyll in the leaf captures light energy** – This is the correct answer. It describes the very first step in photosynthesis — the absorption of light energy by chlorophyll, which starts the light-dependent reactions.\newline - **d: Sunlight is converted into chlorophyll** – This is incorrect. Chlorophyll is a pigment, not a product of sunlight.\newline \newline Thus, the step that signals the beginning of photosynthesis is when **chlorophyll captures light energy**.\newline \newline \$\$\newline \textbackslash{}boxed\{C\}\newline \$\$} \\\hline
-\end{longtable}
-\endgroup
-
+\subsubsection*{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/arc_challenge/text/planner_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/text/planner_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/arc_challenge/text/planner_response.txt}
+\subsubsection*{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/arc_challenge/text/critic_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/text/critic_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/arc_challenge/text/critic_response.txt}
+\subsubsection*{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/arc_challenge/text/refiner_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/text/refiner_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/arc_challenge/text/refiner_response.txt}
+\subsubsection*{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/arc_challenge/text/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/text/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/arc_challenge/text/judger_response.txt}
 \subsection*{Medium KV-cache}
-\noindent Pada mode KV-cache, tiga agen awal memakai \texttt{kv\_only}. Karena itu, transkrip teks tidak menyediakan respons untuk ketiga agen tersebut. Prompt di bawah dirender dari template \texttt{bench.yaml} dengan pertanyaan sampel; kolom respons sengaja tidak diisi. Judger berjalan dalam mode \texttt{kv\_and\_text} dan responsnya diambil dari berkas KV utama.
+Pada medium KV-cache, Planner, Critic, dan Refiner hanya membentuk KV-cache. Promptnya dirender dari template \texttt{bench.yaml} untuk soal yang sama; respons tekstual ketiga agen tersebut memang tidak dihasilkan. Judger menerima konteks laten dan menghasilkan jawaban yang dievaluasi.
+
 \subsubsection*{Metode RAW}
-\begingroup\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel ARC-Challenge pada metode RAW.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.} \\\hline
-Kunci & {\ttfamily\scriptsize c} \\\hline
-\end{longtable}
-\endgroup
-
-\begingroup\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.39\textwidth}|p{0.29\textwidth}|}
-\caption{Prompt agen dan respons Judger pada medium KV-cache, metode RAW.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline Your final answer must be selected from A,B,C,D. For example \textbackslash{}boxed\{A\}. Do not add any other contents inside the box.\newline \newline Now, reason step by step and output the final answer inside \textbackslash{}boxed\{YOUR\_FINAL\_ANSWER\}.} & {\ttfamily\scriptsize Photosynthesis begins when light energy is absorbed by the plant, specifically by chlorophyll in the leaves. This process initiates the conversion of light energy into chemical energy, which is then used to produce sugar and oxygen. Among the given options, the step that signals the beginning of photosynthesis is when **chlorophyll in the leaf captures light energy**.\newline \newline \$\$\newline \textbackslash{}boxed\{C\}\newline \$\$} \\\hline
-\end{longtable}
-\endgroup
-
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/raw/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/raw/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/arc_challenge/kv/raw/judger_response.txt}
 \subsubsection*{Metode SOFT}
-\begingroup\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel ARC-Challenge pada metode SOFT.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.} \\\hline
-Kunci & {\ttfamily\scriptsize c} \\\hline
-\end{longtable}
-\endgroup
-
-\begingroup\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.39\textwidth}|p{0.29\textwidth}|}
-\caption{Prompt agen dan respons Judger pada medium KV-cache, metode SOFT.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline Your final answer must be selected from A,B,C,D. For example \textbackslash{}boxed\{A\}. Do not add any other contents inside the box.\newline \newline Now, reason step by step and output the final answer inside \textbackslash{}boxed\{YOUR\_FINAL\_ANSWER\}.} & {\ttfamily\scriptsize The question asks which step signals the beginning of photosynthesis. It also mentions that the end result is the production of sugar and oxygen, which is consistent with the overall process of photosynthesis.\newline \newline 2. Recall the basic steps of photosynthesis: Photosynthesis occurs in two main stages—light-dependent reactions and the Calvin cycle (light-independent reactions). The light-dependent reactions begin when light energy is absorbed by chlorophyll in the chloroplasts.\newline \newline 3. Analyze the answer choices:\newline    - **a** refers to chemical energy absorption through roots, which is related to respiration, not photosynthesis.\newline    - **b** describes the conversion of light energy to chemical energy, which is part of the light-dependent reactions but not the very first step.\newline    - **c** states that chlorophyll captures light energy, which is the initial event in photosynthesis.\newline    - **d** incorrectly suggests sunlight is converted into chlorophyll, which is not accurate.\newline \newline 4. Identify the correct answer: The first step in photosynthesis is when chlorophyll in the leaf captures light energy, initiating the light-dependent reactions.\newline \newline \textbackslash{}boxed\{C\}} \\\hline
-\end{longtable}
-\endgroup
-
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/soft/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/soft/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/arc_challenge/kv/soft/judger_response.txt}
 \subsubsection*{Metode SAMPLE}
-\begingroup\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel ARC-Challenge pada metode SAMPLE.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.} \\\hline
-Kunci & {\ttfamily\scriptsize c} \\\hline
-\end{longtable}
-\endgroup
-
-\begingroup\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.39\textwidth}|p{0.29\textwidth}|}
-\caption{Prompt agen dan respons Judger pada medium KV-cache, metode SAMPLE.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline Your final answer must be selected from A,B,C,D. For example \textbackslash{}boxed\{A\}. Do not add any other contents inside the box.\newline \newline Now, reason step by step and output the final answer inside \textbackslash{}boxed\{YOUR\_FINAL\_ANSWER\}.} & {\ttfamily\scriptsize \textbackslash{}boxed\{C\}} \\\hline
-\end{longtable}
-\endgroup
-
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/sample/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/sample/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/arc_challenge/kv/sample/judger_response.txt}
 \subsubsection*{Metode MOI}
-\begingroup\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel ARC-Challenge pada metode MOI.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.} \\\hline
-Kunci & {\ttfamily\scriptsize c} \\\hline
-\end{longtable}
-\endgroup
-
-\begingroup\scriptsize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.39\textwidth}|p{0.29\textwidth}|}
-\caption{Prompt agen dan respons Judger pada medium KV-cache, metode MOI.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & \textit{Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: The end result in the process of photosynthesis is the production of sugar and oxygen. Which step signals the beginning of photosynthesis?\newline a: Chemical energy is absorbed through the roots.\newline b: Light energy is converted to chemical energy.\newline c: Chlorophyll in the leaf captures light energy.\newline d: Sunlight is converted into chlorophyll.\newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline Your final answer must be selected from A,B,C,D. For example \textbackslash{}boxed\{A\}. Do not add any other contents inside the box.\newline \newline Now, reason step by step and output the final answer inside \textbackslash{}boxed\{YOUR\_FINAL\_ANSWER\}.} & {\ttfamily\scriptsize The end result of photosynthesis is the production of sugar and oxygen, which occurs in the light-dependent and light-independent reactions. To identify the beginning of photosynthesis, we need to find the step that initiates the process.\newline \newline - Photosynthesis begins when light energy is absorbed by chlorophyll in the chloroplasts of plant cells.\newline - This absorption of light energy triggers the light-dependent reactions, which produce ATP and NADPH.\newline - Among the options, **option c** states that "Chlorophyll in the leaf captures light energy," which directly corresponds to the initiation of photosynthesis.\newline \newline \$\$\newline \textbackslash{}boxed\{C\}\newline \$\$} \\\hline
-\end{longtable}
-\endgroup
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/moi/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/arc_challenge/kv/moi/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/arc_challenge/kv/moi/judger_response.txt}
 
 \section{HumanEval+}
-\noindent Benchmark ini menguji generasi kode Python. Berbeda dari GSM8K dan ARC-Challenge, HumanEval+ tidak memiliki satu jawaban string kanonis; kebenaran dinilai menggunakan test harness yang menjalankan fungsi pada sekumpulan kasus uji. Sampel yang digunakan adalah soal indeks 0, yaitu fungsi \texttt{has\_close\_elements}.
-\par\smallskip
-\noindent\footnotesize\textbf{Sumber GitHub:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/results/bench/bench_humanevalplus_raw_text_s0.json}{soal dan kunci benchmark}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/build/assets/lampiran/bench}{arsip transkrip text dan KV per metode}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/prompts/bench.yaml}{template prompt agen}.\par\medskip
-\subsection*{Medium Teks}
-\noindent Prompt dan respons berikut diambil dari empat panggilan pertama pada transkrip utama medium teks untuk soal indeks 0.
-\begingroup\tiny\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel HumanEval+.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """} \\\hline
-Kunci evaluasi & {\ttfamily\scriptsize Test harness EvalPlus untuk has\_close\_elements; mencakup input uji dan keluaran yang diharapkan. Test harness lengkap tersimpan pada field gold di berkas JSON sumber.} \\\hline
-\end{longtable}\endgroup
-\begingroup\tiny\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.38\textwidth}|p{0.32\textwidth}|}
-\caption{Prompt dan respons seluruh agen MAS pada medium teks untuk sampel HumanEval+.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\#\#\# Input Question:\newline Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & {\ttfamily\scriptsize - **Understand the Problem**: The goal is to determine if there are any two numbers in the list that are closer to each other than the given threshold.  \newline - **Approach**: Sort the list first, as sorting allows us to compare adjacent elements efficiently, which reduces the time complexity.  \newline - **Iterate Through Sorted List**: For each pair of consecutive elements in the sorted list, calculate the absolute difference and check if it is less than the threshold.  \newline - **Return Result**: If any such pair is found, return `True`; otherwise, after checking all pairs, return `False`.  \newline - **Handle Edge Cases**: Ensure the function handles empty lists or lists with only one element appropriately (return `False` in those cases).  \newline - **Implement the Function**: Write the Python function using the above logic, including type hints and docstring.  \newline - **Include Test Cases**: Add doctest examples to verify the correctness of the implementation.} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline \#\#\#\# Plan from Planner Agent:\newline [planner]:\newline - **Understand the Problem**: The goal is to determine if there are any two numbers in the list that are closer to each other than the given threshold.  \newline - **Approach**: Sort the list first, as sorting allows us to compare adjacent elements efficiently, which reduces the time complexity.  \newline - **Iterate Through Sorted List**: For each pair of consecutive elements in the sorted list, calculate the absolute difference and check if it is less than the threshold.  \newline - **Return Result**: If any such pair is found, return `True`; otherwise, after checking all pairs, return `False`.  \newline - **Handle Edge Cases**: Ensure the function handles empty lists or lists with only one element appropriately (return `False` in those cases).  \newline - **Implement the Function**: Write the Python function using the above logic, including type hints and docstring.  \newline - **Include Test Cases**: Add doctest examples to verify the correctness of the implementation.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & {\ttfamily\scriptsize Original Plan:  \newline - **Understand the Problem**: The goal is to determine if there are any two numbers in the list that are closer to each other than the given threshold.  \newline - **Approach**: Sort the list first, as sorting allows us to compare adjacent elements efficiently, which reduces the time complexity.  \newline - **Iterate Through Sorted List**: For each pair of consecutive elements in the sorted list, calculate the absolute difference and check if it is less than the threshold.  \newline - **Return Result**: If any such pair is found, return `True`; otherwise, after checking all pairs, return `False`.  \newline - **Handle Edge Cases**: Ensure the function handles empty lists or lists with only one element appropriately (return `False` in those cases).  \newline - **Implement the Function**: Write the Python function using the above logic, including type hints and docstring.  \newline - **Include Test Cases**: Add doctest examples to verify the correctness of the implementation.\newline \newline Feedback:  \newline The plan is well-structured and covers all necessary aspects of solving the problem. Here are some suggestions for improvement:\newline \newline 1. **Clarify Time Complexity**: Mentioning the time complexity (e.g., O(n log n) due to sorting and O(n) for iteration) can help readers understand the efficiency of the approach.\newline \newline 2. **Edge Case Handling**: While the plan mentions handling edge cases like empty lists or single-element lists, it could be more specific about how exactly these cases are handled (e.g., returning `False` immediately if the list length is less than 2).\newline \newline 3. **Suggest Optimization**: Since the problem only requires checking adjacent elements after sorting, there’s no need to check all possible pairs, which makes the solution efficient. This should be highlighted as an advantage.\newline \newline 4. **Doctest Examples**: The plan includes test cases, but it could suggest including more test cases, such as when the threshold is zero or when multiple pairs meet the condition.\newline \newline Overall, the plan is solid and provides a clear path to implementing the solution. With minor refinements, it will lead to a robust and correct implementation.} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline \#\#\#\# Original Plan and Critic Feedback:\newline [planner]:\newline - **Understand the Problem**: The goal is to determine if there are any two numbers in the list that are closer to each other than the given threshold.  \newline - **Approach**: Sort the list first, as sorting allows us to compare adjacent elements efficiently, which reduces the time complexity.  \newline - **Iterate Through Sorted List**: For each pair of consecutive elements in the sorted list, calculate the absolute difference and check if it is less than the threshold.  \newline - **Return Result**: If any such pair is found, return `True`; otherwise, after checking all pairs, return `False`.  \newline - **Handle Edge Cases**: Ensure the function handles empty lists or lists with only one element appropriately (return `False` in those cases).  \newline - **Implement the Function**: Write the Python function using the above logic, including type hints and docstring.  \newline - **Include Test Cases**: Add doctest examples to verify the correctness of the implementation.\newline \newline [critic]:\newline Original Plan:  \newline - **Understand the Problem**: The goal is to determine if there are any two numbers in the list that are closer to each other than the given threshold.  \newline - **Approach**: Sort the list first, as sorting allows us to compare adjacent elements efficiently, which reduces the time complexity.  \newline - **Iterate Through Sorted List**: For each pair of consecutive elements in the sorted list, calculate the absolute difference and check if it is less than the threshold.  \newline - **Return Result**: If any such pair is found, return `True`; otherwise, after checking all pairs, return `False`.  \newline - **Handle Edge Cases**: Ensure the function handles empty lists or lists with only one element appropriately (return `False` in those cases).  \newline - **Implement the Function**: Write the Python function using the above logic, including type hints and docstring.  \newline - **Include Test Cases**: Add doctest examples to verify the correctness of the implementation.\newline \newline Feedback:  \newline The plan is well-structured and covers all necessary aspects of solving the problem. Here are some suggestions for improvement:\newline \newline 1. **Clarify Time Complexity**: Mentioning the time complexity (e.g., O(n log n) due to sorting and O(n) for iteration) can help readers understand the efficiency of the approach.\newline \newline 2. **Edge Case Handling**: While the plan mentions handling edge cases like empty lists or single-element lists, it could be more specific about how exactly these cases are handled (e.g., returning `False` immediately if the list length is less than 2).\newline \newline 3. **Suggest Optimization**: Since the problem only requires checking adjacent elements after sorting, there’s no need to check all possible pairs, which makes the solution efficient. This should be highlighted as an advantage.\newline \newline 4. **Doctest Examples**: The plan includes test cases, but it could suggest including more test cases, such as when the threshold is zero or when multiple pairs meet the condition.\newline \newline Overall, the plan is solid and provides a clear path to implementing the solution. With minor refinements, it will lead to a robust and correct implementation.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & {\ttfamily\scriptsize **Refined Step-by-Step Plan:**\newline \newline 1. **Understand the Problem**:  \newline    The goal is to determine whether there exist any two numbers in the given list that are closer to each other than a specified threshold value.\newline \newline 2. **Choose an Efficient Approach**:  \newline    - **Sort the List**: Sorting the list allows us to compare only adjacent elements, reducing the number of comparisons needed and improving efficiency.  \newline    - **Time Complexity**: The overall time complexity is O(n log n) due to sorting, followed by an O(n) iteration through the sorted list.\newline \newline 3. **Iterate Through the Sorted List**:  \newline    - Compare each pair of consecutive elements in the sorted list.  \newline    - For each pair, compute the absolute difference and check if it is less than the given threshold.  \newline    - If any pair satisfies this condition, return `True`.\newline \newline 4. **Handle Edge Cases**:  \newline    - If the list has fewer than two elements, return `False` immediately since no pairs can exist.  \newline    - If the threshold is zero or negative, return `False` because no two distinct numbers can have a difference less than or equal to zero.\newline \newline 5. **Implement the Function**:  \newline    - Use type hints (`List[float]`) and a docstring to describe the function's purpose, parameters, and return value.  \newline    - Include the provided doctest examples for verification.  \newline    - Add additional test cases to ensure robustness (e.g., threshold = 0, multiple valid pairs, etc.).\newline \newline 6. **Verify Correctness**:  \newline    - Run the doctests to confirm that the function behaves as expected for different inputs.  \newline    - Ensure that the function correctly handles edge cases and returns the appropriate boolean result.  \newline \newline This refined plan ensures clarity, efficiency, and completeness in solving the problem.} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a helpful assistant. You are provided with the Refiner Agent's plan as reference and a target question to solve.\newline \newline Refined Plan from Previous Agents:\newline [planner]:\newline - **Understand the Problem**: The goal is to determine if there are any two numbers in the list that are closer to each other than the given threshold.  \newline - **Approach**: Sort the list first, as sorting allows us to compare adjacent elements efficiently, which reduces the time complexity.  \newline - **Iterate Through Sorted List**: For each pair of consecutive elements in the sorted list, calculate the absolute difference and check if it is less than the threshold.  \newline - **Return Result**: If any such pair is found, return `True`; otherwise, after checking all pairs, return `False`.  \newline - **Handle Edge Cases**: Ensure the function handles empty lists or lists with only one element appropriately (return `False` in those cases).  \newline - **Implement the Function**: Write the Python function using the above logic, including type hints and docstring.  \newline - **Include Test Cases**: Add doctest examples to verify the correctness of the implementation.\newline \newline [critic]:\newline Original Plan:  \newline - **Understand the Problem**: The goal is to determine if there are any two numbers in the list that are closer to each other than the given threshold.  \newline - **Approach**: Sort the list first, as sorting allows us to compare adjacent elements efficiently, which reduces the time complexity.  \newline - **Iterate Through Sorted List**: For each pair of consecutive elements in the sorted list, calculate the absolute difference and check if it is less than the threshold.  \newline - **Return Result**: If any such pair is found, return `True`; otherwise, after checking all pairs, return `False`.  \newline - **Handle Edge Cases**: Ensure the function handles empty lists or lists with only one element appropriately (return `False` in those cases).  \newline - **Implement the Function**: Write the Python function using the above logic, including type hints and docstring.  \newline - **Include Test Cases**: Add doctest examples to verify the correctness of the implementation.\newline \newline Feedback:  \newline The plan is well-structured and covers all necessary aspects of solving the problem. Here are some suggestions for improvement:\newline \newline 1. **Clarify Time Complexity**: Mentioning the time complexity (e.g., O(n log n) due to sorting and O(n) for iteration) can help readers understand the efficiency of the approach.\newline \newline 2. **Edge Case Handling**: While the plan mentions handling edge cases like empty lists or single-element lists, it could be more specific about how exactly these cases are handled (e.g., returning `False` immediately if the list length is less than 2).\newline \newline 3. **Suggest Optimization**: Since the problem only requires checking adjacent elements after sorting, there’s no need to check all possible pairs, which makes the solution efficient. This should be highlighted as an advantage.\newline \newline 4. **Doctest Examples**: The plan includes test cases, but it could suggest including more test cases, such as when the threshold is zero or when multiple pairs meet the condition.\newline \newline Overall, the plan is solid and provides a clear path to implementing the solution. With minor refinements, it will lead to a robust and correct implementation.\newline \newline [refiner]:\newline **Refined Step-by-Step Plan:**\newline \newline 1. **Understand the Problem**:  \newline    The goal is to determine whether there exist any two numbers in the given list that are closer to each other than a specified threshold value.\newline \newline 2. **Choose an Efficient Approach**:  \newline    - **Sort the List**: Sorting the list allows us to compare only adjacent elements, reducing the number of comparisons needed and improving efficiency.  \newline    - **Time Complexity**: The overall time complexity is O(n log n) due to sorting, followed by an O(n) iteration through the sorted list.\newline \newline 3. **Iterate Through the Sorted List**:  \newline    - Compare each pair of consecutive elements in the sorted list.  \newline    - For each pair, compute the absolute difference and check if it is less than the given threshold.  \newline    - If any pair satisfies this condition, return `True`.\newline \newline 4. **Handle Edge Cases**:  \newline    - If the list has fewer than two elements, return `False` immediately since no pairs can exist.  \newline    - If the threshold is zero or negative, return `False` because no two distinct numbers can have a difference less than or equal to zero.\newline \newline 5. **Implement the Function**:  \newline    - Use type hints (`List[float]`) and a docstring to describe the function's purpose, parameters, and return value.  \newline    - Include the provided doctest examples for verification.  \newline    - Add additional test cases to ensure robustness (e.g., threshold = 0, multiple valid pairs, etc.).\newline \newline 6. **Verify Correctness**:  \newline    - Run the doctests to confirm that the function behaves as expected for different inputs.  \newline    - Ensure that the function correctly handles edge cases and returns the appropriate boolean result.  \newline \newline This refined plan ensures clarity, efficiency, and completeness in solving the problem.\newline \newline The plan might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline You must put all python code as self-contained Python function(s) in markdown code blocks. For example:\newline ```python\newline import math\newline def add(a, b):\newline     return a + b\newline ```\newline Do not add any other contents inside the markdown code block.\newline \newline Now, reason step by step and output the final answer inside a ```python code block.} & {\ttfamily\scriptsize ```python\newline from typing import List\newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """Check if in given list of numbers, are any two numbers closer to each other than given threshold.\newline     \newline     Args:\newline         numbers: A list of floating-point numbers.\newline         threshold: The threshold value to compare the difference between numbers.\newline         \newline     Returns:\newline         True if any two numbers are closer than the threshold, False otherwise.\newline         \newline     Examples:\newline         >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline         False\newline         >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline         True\newline         >>> has\_close\_elements([1.0, 2.0], 0.0)\newline         False\newline         >>> has\_close\_elements([1.0, 1.0], 0.1)\newline         False\newline     """\newline     if len(numbers) < 2 or threshold <= 0:\newline         return False\newline     \newline     numbers.sort()\newline     for i in range(len(numbers) - 1):\newline         if abs(numbers[i+1] - numbers[i]) < threshold:\newline             return True\newline     return False\newline ```} \\\hline
-\end{longtable}\endgroup
+\noindent\textit{Sumber log:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/build/assets/lampiran/bench/humanevalplus_raw_text_s0.md}{medium teks}; \href{https://github.com/pastastick/LatentMAS-Thesis/tree/main/build/assets/lampiran/bench}{arsip log medium KV per metode}.\par\smallskip
+\noindent\textbf{Lampiran 1. Pertanyaan dan kunci sampel HumanEval+.}
+\MasVerbatimFile{Pertanyaan}{build/assets/lampiran/transkrip_e/humanevalplus/question.txt}
+\noindent\textbf{Kunci evaluasi.} Kunci HumanEval+ adalah test harness EvalPlus, bukan satu jawaban teks. Berkas test harness lengkap untuk sampel disimpan dalam paket lampiran dan data sumber eksperimen. Lihat \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/build/assets/lampiran/bench/humanevalplus_raw_text_s0.md}{arsip transkrip HumanEval+}.\par\medskip
+\MasVerbatimFile{Ringkasan kunci evaluasi}{build/assets/lampiran/transkrip_e/humanevalplus/gold_summary.txt}
+\subsection*{Medium teks}
+Prompt dan respons untuk medium teks berasal dari empat panggilan agen pada log benchmark utama.
+
+\subsubsection*{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/humanevalplus/text/planner_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/text/planner_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/humanevalplus/text/planner_response.txt}
+\subsubsection*{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/humanevalplus/text/critic_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/text/critic_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/humanevalplus/text/critic_response.txt}
+\subsubsection*{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/humanevalplus/text/refiner_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/text/refiner_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/humanevalplus/text/refiner_response.txt}
+\subsubsection*{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/humanevalplus/text/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/text/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/humanevalplus/text/judger_response.txt}
 \subsection*{Medium KV-cache}
-\noindent Pada medium KV-cache, Planner, Critic, dan Refiner berjalan dalam mode \texttt{kv\_only}; karena itu, ketiganya tidak menghasilkan respons teks. Prompt ketiga agen tersebut dirender dari template \texttt{bench.yaml} dengan soal yang sama. Judger menghasilkan respons teks dalam mode \texttt{kv\_and\_text}; respons Judger diambil dari transkrip KV utama. Empat metode utama ditampilkan untuk satu soal yang sama.
+Pada medium KV-cache, Planner, Critic, dan Refiner hanya membentuk KV-cache. Promptnya dirender dari template \texttt{bench.yaml} untuk soal yang sama; respons tekstual ketiga agen tersebut memang tidak dihasilkan. Judger menerima konteks laten dan menghasilkan jawaban yang dievaluasi.
+
 \subsubsection*{Metode RAW}
-\begingroup\tiny\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel HumanEval+ pada metode RAW.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """} \\\hline
-Kunci evaluasi & {\ttfamily\scriptsize Test harness EvalPlus untuk has\_close\_elements; test harness lengkap berada pada field gold di JSON sumber.} \\\hline
-\end{longtable}\endgroup
-\begingroup\tiny\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.38\textwidth}|p{0.32\textwidth}|}
-\caption{Prompt seluruh agen dan respons Judger pada medium KV-cache, metode RAW.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline You must put all python code as self-contained Python function(s) in markdown code blocks. For example:\newline ```python\newline import math\newline def add(a, b):\newline     return a + b\newline ```\newline Do not add any other contents inside the markdown code block.\newline \newline Now, reason step by step and output the final answer inside a ```python code block.} & {\ttfamily\scriptsize ```python\newline from typing import List\newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than given threshold."""\newline     \# Sort the list to make it easier to compare adjacent elements\newline     numbers.sort()\newline     \# Iterate through the sorted list and check the difference between consecutive elements\newline     for i in range(len(numbers) - 1):\newline         if abs(numbers[i+1] - numbers[i]) < threshold:\newline             return True\newline     return False\newline ```} \\\hline
-\end{longtable}\endgroup
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/raw/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/raw/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/humanevalplus/kv/raw/judger_response.txt}
 \subsubsection*{Metode SOFT}
-\begingroup\tiny\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel HumanEval+ pada metode SOFT.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """} \\\hline
-Kunci evaluasi & {\ttfamily\scriptsize Test harness EvalPlus untuk has\_close\_elements; test harness lengkap berada pada field gold di JSON sumber.} \\\hline
-\end{longtable}\endgroup
-\begingroup\tiny\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.38\textwidth}|p{0.32\textwidth}|}
-\caption{Prompt seluruh agen dan respons Judger pada medium KV-cache, metode SOFT.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline You must put all python code as self-contained Python function(s) in markdown code blocks. For example:\newline ```python\newline import math\newline def add(a, b):\newline     return a + b\newline ```\newline Do not add any other contents inside the markdown code block.\newline \newline Now, reason step by step and output the final answer inside a ```python code block.} & {\ttfamily\scriptsize from typing import List\newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline     \# Sort the list to make it easier to compare adjacent elements\newline     numbers.sort()\newline     \# Iterate through the sorted list and check the difference between consecutive elements\newline     for i in range(1, len(numbers)):\newline         if abs(numbers[i] - numbers[i - 1]) < threshold:\newline             return True\newline     return False\newline ```} \\\hline
-\end{longtable}\endgroup
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/soft/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/soft/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/humanevalplus/kv/soft/judger_response.txt}
 \subsubsection*{Metode SAMPLE}
-\begingroup\tiny\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel HumanEval+ pada metode SAMPLE.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """} \\\hline
-Kunci evaluasi & {\ttfamily\scriptsize Test harness EvalPlus untuk has\_close\_elements; test harness lengkap berada pada field gold di JSON sumber.} \\\hline
-\end{longtable}\endgroup
-\begingroup\tiny\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.38\textwidth}|p{0.32\textwidth}|}
-\caption{Prompt seluruh agen dan respons Judger pada medium KV-cache, metode SAMPLE.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline You must put all python code as self-contained Python function(s) in markdown code blocks. For example:\newline ```python\newline import math\newline def add(a, b):\newline     return a + b\newline ```\newline Do not add any other contents inside the markdown code block.\newline \newline Now, reason step by step and output the final answer inside a ```python code block.} & {\ttfamily\scriptsize ```python\newline from typing import List\newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline     \# Sort the list to make it easier to compare adjacent elements\newline     numbers.sort()\newline     \# Iterate through the sorted list and check adjacent elements\newline     for i in range(len(numbers) - 1):\newline         if abs(numbers[i+1] - numbers[i]) < threshold:\newline             return True\newline     return False\newline ```} \\\hline
-\end{longtable}\endgroup
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/sample/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/sample/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/humanevalplus/kv/sample/judger_response.txt}
 \subsubsection*{Metode MOI}
-\begingroup\tiny\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|p{0.17\textwidth}|p{0.75\textwidth}|}
-\caption{Pertanyaan dan kunci sampel HumanEval+ pada metode MOI.}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endfirsthead
-\multicolumn{2}{r}{}\\\hline
-\textbf{Komponen} & \textbf{Isi} \\\hline
-\endhead
-\hline\multicolumn{2}{r}{}\\\endfoot
-\hline\endlastfoot
-Pertanyaan & {\ttfamily\scriptsize from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """} \\\hline
-Kunci evaluasi & {\ttfamily\scriptsize Test harness EvalPlus untuk has\_close\_elements; test harness lengkap berada pada field gold di JSON sumber.} \\\hline
-\end{longtable}\endgroup
-\begingroup\tiny\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|p{0.08\textwidth}|p{0.15\textwidth}|p{0.38\textwidth}|p{0.32\textwidth}|}
-\caption{Prompt seluruh agen dan respons Judger pada medium KV-cache, metode MOI.}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endfirsthead
-\multicolumn{4}{r}{}\\\hline
-\textbf{Agen} & \textbf{System prompt} & \textbf{User prompt} & \textbf{Response} \\\hline
-\endhead
-\hline\multicolumn{4}{r}{}\\\endfoot
-\hline\endlastfoot
-Planner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Critic & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \newline The plan information is provided in latent KV representation format.\newline \newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Refiner & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a Refiner Agent to provide a refined step-by-step plan for solving the given question.\newline \newline You are provided with:\newline (1) latent-format information: a previous plan with feedback\newline (2) text-format information: the input question you need to solve.\newline \newline Based on the input, write a refined and improved plan to solve the question. Make sure your output plan is correct and concise.\newline \newline Now, output your refined plan below:} & {\ttfamily\scriptsize Tidak menghasilkan teks (mode kv\_only).} \\\hline
-Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a helpful assistant.} & {\ttfamily\scriptsize Target Question: Please provide a self-contained Python script that solves the following problem in a markdown code block:\newline ```python\newline YOUR\_PYTHON\_CODE\newline ```:\newline from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline \newline \newline \newline You are a helpful assistant. You are provided with latent information for reference and a target question to solve.\newline \newline The latent information might contain irrelevant contents. Ignore it if it is not helpful for solving the target question.\newline \newline You must reason step-by-step to solve the provided Target Question without outputting other irrelevant information.\newline \newline You must put all python code as self-contained Python function(s) in markdown code blocks. For example:\newline ```python\newline import math\newline def add(a, b):\newline     return a + b\newline ```\newline Do not add any other contents inside the markdown code block.\newline \newline Now, reason step by step and output the final answer inside a ```python code block.} & {\ttfamily\scriptsize ```python\newline from typing import List\newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """\newline     for i in range(len(numbers)):\newline         for j in range(i + 1, len(numbers)):\newline             if abs(numbers[i] - numbers[j]) < threshold:\newline                 return True\newline     return False\newline ```} \\\hline
-\end{longtable}\endgroup
+\paragraph{Agen Planner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/planner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Critic}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/critic_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Refiner}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/shared/system_qwen.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/refiner_user.txt}
+\noindent\textit{Response: tidak menghasilkan teks pada mode \texttt{kv\_only}.}\par\smallskip
+\paragraph{Agen Judger}
+\MasVerbatimFile{System prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/moi/judger_system.txt}
+\MasVerbatimFile{User prompt}{build/assets/lampiran/transkrip_e/humanevalplus/kv/moi/judger_user.txt}
+\MasVerbatimFile{Response}{build/assets/lampiran/transkrip_e/humanevalplus/kv/moi/judger_response.txt}
+
+\noindent\textit{Catatan:} Respons yang ditampilkan pada medium KV-cache adalah respons tekstual Judger. Informasi dari Planner, Critic, dan Refiner diteruskan melalui KV-cache dan karena itu tidak memiliki respons teks untuk ditampilkan.
