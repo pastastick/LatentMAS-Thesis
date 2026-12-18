@@ -3,45 +3,109 @@
 \renewcommand{\tablename}{Lampiran}
 \renewcommand{\thetable}{\arabic{table}}
 \setcounter{table}{0}
-Lampiran ini menyajikan data metrik dari 15 sel eksperimen utama (satu kondisi teks dan empat metode KV-cache pada tiga benchmark). Nilai disalin dari berkas agregat \texttt{bench\_tabel.csv}.
-\section*{Metrik per Sel Eksperimen}
-Jumlah token masukan dan keluaran merupakan agregat yang tercatat pada panggilan LLM yang menghasilkan log. Pada medium KV-cache, tiga agen awal berjalan dalam mode \texttt{kv\_only}; karena itu, token yang tercatat pada kolom Kondisi selain TEKT hanya merepresentasikan token milik agen judger.
+Lampiran ini menyajikan data metrik per sel untuk 15 kondisi utama: satu kondisi teks dan empat metode KV-cache pada masing-masing dari tiga benchmark. Nilai disajikan per sel, bukan sebagai ringkasan lintas kondisi atau hasil uji statistik.
+\par\smallskip
+\noindent\footnotesize\textbf{Sumber GitHub:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/results/bench}{berkas JSON hasil benchmark}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/scripts/hitung_token.py}{skrip agregasi token dan indikator CJK}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/scripts/kumpulkan_pendukung.py}{skrip agregasi metrik pendukung}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/scripts/jalankan_matriks.py}{runner paralel dan ambang VRAM}.\par\medskip
+\noindent Untuk setiap benchmark, kondisi TEXT merupakan satu sel tanpa langkah laten. Kondisi KV ditampilkan untuk RAW, SOFT, SAMPLE, dan MOI.
+
 \begingroup\scriptsize
 \setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.10\textwidth}|p{0.09\textwidth}|p{0.04\textwidth}|p{0.07\textwidth}|p{0.08\textwidth}|p{0.12\textwidth}|p{0.12\textwidth}|p{0.07\textwidth}|p{0.10\textwidth}|p{0.10\textwidth}|}
-\caption{Data metrik setiap sel eksperimen utama.}\\\hline
-\textbf{Benchmark} & \textbf{Kondisi} & \textbf{n} & \textbf{Akurasi} & \textbf{Format rate} & \textbf{Token masuk} & \textbf{Token keluar} & \textbf{Panggilan} & \textbf{Waktu total (s)} & \textbf{Detik/soal} \\\hline
+\renewcommand{\arraystretch}{1.10}
+\begin{longtable}{|p{0.17\textwidth}|p{0.13\textwidth}|p{0.05\textwidth}|p{0.12\textwidth}|p{0.23\textwidth}|p{0.13\textwidth}|}
+\caption{Akurasi dan format rate per sel eksperimen.}\\\hline
+\textbf{Benchmark} & \textbf{Kondisi} & \textbf{$n$} & \textbf{Akurasi} & \textbf{Rentang CI (lo--hi)} & \textbf{Format rate} \\\hline
 \endfirsthead
-\multicolumn{10}{r}{\textit{Lanjutan dari halaman sebelumnya}}\\\hline
-\textbf{Benchmark} & \textbf{Kondisi} & \textbf{n} & \textbf{Akurasi} & \textbf{Format rate} & \textbf{Token masuk} & \textbf{Token keluar} & \textbf{Panggilan} & \textbf{Waktu total (s)} & \textbf{Detik/soal} \\\hline
+\multicolumn{6}{r}{}\\\hline
+\textbf{Benchmark} & \textbf{Kondisi} & \textbf{$n$} & \textbf{Akurasi} & \textbf{Rentang CI (lo--hi)} & \textbf{Format rate} \\\hline
 \endhead
-\hline\multicolumn{10}{r}{\textit{Bersambung ke halaman berikutnya}}\\\endfoot
+\hline\multicolumn{6}{r}{}\\\endfoot
 \hline\endlastfoot
-GSM8K & TEXT & 100 & 0,90 & 1,00 & 182.240 & 84.471 & 400 & 4.919,1 & 49,2 \\\hline
-GSM8K & RAW & 100 & 0,83 & 0,98 & 18.508 & 21.148 & 100 & 1.971,8 & 19,7 \\\hline
-GSM8K & SOFT & 100 & 0,88 & 1,00 & 18.508 & 19.233 & 100 & 1.447,3 & 14,5 \\\hline
-GSM8K & SAMPLE & 100 & 0,86 & 0,97 & 18.508 & 18.736 & 100 & 1.645,9 & 16,5 \\\hline
-GSM8K & MOI & 100 & 0,92 & 1,00 & 18.508 & 18.979 & 100 & 1.585,4 & 15,9 \\\hline
-ARC-C & TEXT & 100 & 0,93 & 1,00 & 203.501 & 108.099 & 400 & 7.595,7 & 76,0 \\\hline
-ARC-C & RAW & 100 & 0,89 & 1,00 & 21.379 & 21.936 & 100 & 2.057,9 & 20,6 \\\hline
-ARC-C & SOFT & 100 & 0,94 & 1,00 & 21.379 & 15.413 & 100 & 1.400,1 & 14,0 \\\hline
-ARC-C & SAMPLE & 100 & 0,94 & 1,00 & 21.379 & 14.577 & 100 & 1.325,9 & 13,3 \\\hline
-ARC-C & MOI & 100 & 0,91 & 0,98 & 21.379 & 14.501 & 100 & 1.531,5 & 15,3 \\\hline
-HumanEval+ & TEXT & 100 & 0,76 & 1,00 & 279.393 & 99.720 & 400 & 6.925,1 & 69,3 \\\hline
-HumanEval+ & RAW & 100 & 0,42 & 1,00 & 33.876 & 17.681 & 100 & 1.782,8 & 17,8 \\\hline
-HumanEval+ & SOFT & 100 & 0,69 & 0,96 & 33.876 & 12.150 & 100 & 1.141,5 & 11,4 \\\hline
-HumanEval+ & SAMPLE & 100 & 0,74 & 1,00 & 33.876 & 12.600 & 100 & 1.241,1 & 12,4 \\\hline
-HumanEval+ & MOI & 100 & 0,72 & 1,00 & 33.876 & 12.156 & 100 & 1.407,6 & 14,1 \\\hline
+GSM8K & TEXT & 100 & 0,90 & [0,84; 0,95] & 1,00 \\\hline
+GSM8K & KV-RAW & 100 & 0,83 & [0,75; 0,90] & 0,98 \\\hline
+GSM8K & KV-SOFT & 100 & 0,88 & [0,81; 0,94] & 1,00 \\\hline
+GSM8K & KV-SAMPLE & 100 & 0,86 & [0,79; 0,92] & 0,97 \\\hline
+GSM8K & KV-MOI & 100 & 0,92 & [0,86; 0,97] & 1,00 \\\hline
+ARC-C & TEXT & 100 & 0,93 & [0,88; 0,98] & 1,00 \\\hline
+ARC-C & KV-RAW & 100 & 0,89 & [0,83; 0,95] & 1,00 \\\hline
+ARC-C & KV-SOFT & 100 & 0,94 & [0,89; 0,98] & 1,00 \\\hline
+ARC-C & KV-SAMPLE & 100 & 0,94 & [0,89; 0,98] & 1,00 \\\hline
+ARC-C & KV-MOI & 100 & 0,91 & [0,85; 0,96] & 0,98 \\\hline
+HumanEval+ & TEXT & 100 & 0,76 & [0,68; 0,84] & 1,00 \\\hline
+HumanEval+ & KV-RAW & 100 & 0,42 & [0,32; 0,52] & 1,00 \\\hline
+HumanEval+ & KV-SOFT & 100 & 0,69 & [0,60; 0,78] & 0,96 \\\hline
+HumanEval+ & KV-SAMPLE & 100 & 0,74 & [0,65; 0,82] & 1,00 \\\hline
+HumanEval+ & KV-MOI & 100 & 0,72 & [0,63; 0,81] & 1,00 \\\hline
 \end{longtable}
 \endgroup
 
-\section*{Definisi Kolom}
+\begingroup\scriptsize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.10}
+\begin{longtable}{|p{0.14\textwidth}|p{0.11\textwidth}|p{0.12\textwidth}|p{0.12\textwidth}|p{0.12\textwidth}|p{0.09\textwidth}|p{0.10\textwidth}|p{0.10\textwidth}|}
+\caption{Penggunaan token dan indikator keluaran per sel eksperimen.}\\\hline
+\textbf{Benchmark} & \textbf{Kondisi} & \textbf{Token masuk} & \textbf{Token keluar} & \textbf{Token keluar/soal} & \textbf{Panggilan} & \textbf{Jawaban CJK ($n$)} & \textbf{Proporsi CJK} \\\hline
+\endfirsthead
+\multicolumn{8}{r}{}\\\hline
+\textbf{Benchmark} & \textbf{Kondisi} & \textbf{Token masuk} & \textbf{Token keluar} & \textbf{Token keluar/soal} & \textbf{Panggilan} & \textbf{Jawaban CJK ($n$)} & \textbf{Proporsi CJK} \\\hline
+\endhead
+\hline\multicolumn{8}{r}{}\\\endfoot
+\hline\endlastfoot
+GSM8K & TEXT & 182.240 & 84.471 & 844,7 & 400 & 0 & 0,00\% \\\hline
+GSM8K & KV-RAW & 18.508 & 21.148 & 211,5 & 100 & 2 & 2,00\% \\\hline
+GSM8K & KV-SOFT & 18.508 & 19.233 & 192,3 & 100 & 0 & 0,00\% \\\hline
+GSM8K & KV-SAMPLE & 18.508 & 18.736 & 187,4 & 100 & 0 & 0,00\% \\\hline
+GSM8K & KV-MOI & 18.508 & 18.979 & 189,8 & 100 & 1 & 1,00\% \\\hline
+ARC-C & TEXT & 203.501 & 108.099 & 1.081,0 & 400 & 0 & 0,00\% \\\hline
+ARC-C & KV-RAW & 21.379 & 21.936 & 219,4 & 100 & 3 & 3,00\% \\\hline
+ARC-C & KV-SOFT & 21.379 & 15.413 & 154,1 & 100 & 1 & 1,00\% \\\hline
+ARC-C & KV-SAMPLE & 21.379 & 14.577 & 145,8 & 100 & 0 & 0,00\% \\\hline
+ARC-C & KV-MOI & 21.379 & 14.501 & 145,0 & 100 & 0 & 0,00\% \\\hline
+HumanEval+ & TEXT & 279.393 & 99.720 & 997,2 & 400 & 0 & 0,00\% \\\hline
+HumanEval+ & KV-RAW & 33.876 & 17.681 & 176,8 & 100 & 1 & 1,00\% \\\hline
+HumanEval+ & KV-SOFT & 33.876 & 12.150 & 121,5 & 100 & 0 & 0,00\% \\\hline
+HumanEval+ & KV-SAMPLE & 33.876 & 12.600 & 126,0 & 100 & 0 & 0,00\% \\\hline
+HumanEval+ & KV-MOI & 33.876 & 12.156 & 121,6 & 100 & 0 & 0,00\% \\\hline
+\end{longtable}
+\endgroup
+
+\begingroup\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.10}
+\begin{longtable}{|p{0.15\textwidth}|p{0.12\textwidth}|p{0.17\textwidth}|p{0.18\textwidth}|p{0.19\textwidth}|}
+\caption{Waktu dan estimasi biaya GPU per sel.}\\\hline
+\textbf{Benchmark} & \textbf{Kondisi} & \textbf{Total waktu (s)} & \textbf{Rata-rata (s/soal)} & \textbf{Biaya GPU (US\$)} \\\hline
+\endfirsthead
+\multicolumn{5}{r}{}\\\hline
+\textbf{Benchmark} & \textbf{Kondisi} & \textbf{Total waktu (s)} & \textbf{Rata-rata (s/soal)} & \textbf{Biaya GPU (US\$)} \\\hline
+\endhead
+\hline\multicolumn{5}{r}{}\\\endfoot
+\hline\endlastfoot
+GSM8K & TEXT & 4.919,1 & 49,2 & 0,4031  \\\hline
+GSM8K & KV-RAW & 1.971,8 & 19,7 & 0,1616  \\\hline
+GSM8K & KV-SOFT & 1.447,3 & 14,5 & 0,1186  \\\hline
+GSM8K & KV-SAMPLE & 1.645,9 & 16,5 & 0,1349  \\\hline
+GSM8K & KV-MOI & 1.585,4 & 15,9 & 0,1299  \\\hline
+ARC-C & TEXT & 7.595,7 & 76,0 & 0,6224  \\\hline
+ARC-C & KV-RAW & 2.057,9 & 20,6 & 0,1686  \\\hline
+ARC-C & KV-SOFT & 1.400,1 & 14,0 & 0,1147  \\\hline
+ARC-C & KV-SAMPLE & 1.325,9 & 13,3 & 0,1087  \\\hline
+ARC-C & KV-MOI & 1.531,5 & 15,3 & 0,1255  \\\hline
+HumanEval+ & TEXT & 6.925,1 & 69,3 & 0,5675  \\\hline
+HumanEval+ & KV-RAW & 1.782,8 & 17,8 & 0,1461  \\\hline
+HumanEval+ & KV-SOFT & 1.141,5 & 11,4 & 0,0935  \\\hline
+HumanEval+ & KV-SAMPLE & 1.241,1 & 12,4 & 0,1017  \\\hline
+HumanEval+ & KV-MOI & 1.407,6 & 14,1 & 0,1153  \\\hline
+\end{longtable}
+\endgroup
+
+\noindent\textit{Catatan estimasi biaya:} biaya per sel dialokasikan dengan asumsi dua slot GPU digunakan bersamaan, mengikuti konfigurasi bawaan runner. Rumusnya $C_i = \frac{T_i}{2 \times 3600} \times 0{,}59$ USD, dengan $T_i$ adalah waktu total sel dalam detik dan US\$0,59/jam merupakan tarif GPU RunPod. Nilai ini hanya mengestimasi bagian biaya GPU per sel, tidak termasuk disk container. Jumlah seluruh alokasi 15 sel sekitar US\$3,11. Nilai tersebut bukan tagihan aktual; tagihan RunPod ditentukan oleh waktu hidup pod dan pola konkurensi yang benar-benar terjadi.
+
+\section*{Keterangan Metrik}
 \begin{itemize}
-\item \textbf{Akurasi}: proporsi soal yang dinilai benar.
-\item \textbf{Format rate}: proporsi keluaran yang memenuhi format evaluasi.
-\item \textbf{Token masuk/keluar}: jumlah token yang direkam pada panggilan teks yang dilog oleh backend.
-\item \textbf{Panggilan}: jumlah panggilan LLM yang tercatat pada log untuk satu sel.
-\item \textbf{Waktu total}: waktu eksekusi seluruh sel; \textbf{detik/soal}: waktu rata-rata menurut agregat benchmark.
+\item \textbf{Rentang CI}: batas bawah dan atas interval akurasi sebagaimana disediakan pada data agregat.
+\item \textbf{Token masuk/keluar}: jumlah token pada panggilan teks yang terekam di log backend. Token keluar/soal merupakan total token keluaran dibagi jumlah soal.
+\item \textbf{Panggilan}: jumlah panggilan yang tercatat untuk satu sel eksperimen.
+\item \textbf{Jawaban CJK}: jumlah jawaban yang mengandung karakter aksara CJK; proporsinya dihitung terhadap jumlah soal. Indikator ini digunakan sebagai penanda potensi korupsi token pada keluaran.
+\item \textbf{Waktu total}: durasi yang tersimpan pada metadata setiap sel; waktu rata-rata diperoleh dengan membagi durasi total dengan jumlah soal.
 \end{itemize}
-Nilai langkah laten aktual per agen, panjang KV-cache akhir per agen, serta puncak penggunaan memori GPU tidak disajikan karena tidak tersedia secara konsisten pada log utama yang diarsipkan.
+Pada medium teks, log token mencakup panggilan teks keempat agen. Pada medium KV-cache, Planner, Critic, dan Refiner berjalan dalam mode \texttt{kv\_only}; karena itu, token tekstual yang tercatat terutama berasal dari Judger. Token yang masuk melalui KV-cache tidak dihitung sebagai token teks pada kolom ini. Dengan demikian, angka token KV tidak boleh ditafsirkan sebagai ukuran penuh seluruh informasi laten atau seluruh biaya komputasi internal.

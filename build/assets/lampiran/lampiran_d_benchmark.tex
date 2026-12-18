@@ -3,7 +3,9 @@
 \renewcommand{\tablename}{Lampiran}
 \renewcommand{\thetable}{\arabic{table}}
 \setcounter{table}{0}
-Lampiran ini memuat lima soal dari masing-masing benchmark beserta kunci atau kriteria evaluasinya. Sampel diambil dari arsip eksperimen utama medium teks dengan seed pemilihan 0. Himpunan soal dipasangkan pada seluruh kondisi eksperimen.
+Lampiran ini memuat lima contoh soal dari masing-masing benchmark beserta kunci atau kriteria evaluasinya. Sampel diambil dari arsip eksperimen utama medium teks dengan seed pemilihan 0. Himpunan soal dipasangkan pada seluruh kondisi eksperimen; hasil pada lampiran ini hanya memperlihatkan isi soal dan kunci.
+\par\smallskip
+\noindent\footnotesize\textbf{Sumber GitHub:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/results/bench}{berkas JSON hasil benchmark}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/build/assets/lampiran/bench}{arsip soal dan transkrip utama}.\par\medskip
 \section{GSM8K}
 \noindent Benchmark ini digunakan untuk penalaran matematika.
 \begingroup\scriptsize
@@ -49,23 +51,22 @@ Lampiran ini memuat lima soal dari masing-masing benchmark beserta kunci atau kr
 \endgroup
 
 \section{HumanEval+}
-\noindent Benchmark ini digunakan untuk generasi kode python.
+\noindent Benchmark ini menguji generasi kode Python. Pertanyaan ditampilkan sebagai spesifikasi fungsi yang harus diimplementasikan. Kunci HumanEval+ berupa test harness yang menguji masukan dan keluaran.
 \begingroup\scriptsize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.12}
 \begin{longtable}{|p{0.06\textwidth}|p{0.58\textwidth}|p{0.27\textwidth}|}
-\caption{Daftar lima soal dan kunci pada benchmark HumanEval+.}\\\hline
-\textbf{Soal} & \textbf{Pertanyaan} & \textbf{Kunci} \\\hline
+\caption{Daftar lima soal dan kriteria kunci pada benchmark HumanEval+.}\\\hline
+\textbf{Soal} & \textbf{Spesifikasi fungsi} & \textbf{Kunci evaluasi} \\\hline
 \endfirsthead
 \multicolumn{3}{r}{}\\\hline
-\textbf{Soal} & \textbf{Pertanyaan} & \textbf{Kunci} \\\hline
+\textbf{Soal} & \textbf{Spesifikasi fungsi} & \textbf{Kunci evaluasi} \\\hline
 \endhead
 \hline\multicolumn{3}{r}{}\\\endfoot
 \hline\endlastfoot
-0 & {\ttfamily\scriptsize Please provide a self-contained Python script that solves the following problem in a markdown code block:} & {\ttfamily\scriptsize Kriteria berbasis test harness HumanEval+; kunci berupa fungsi referensi dan rangkaian pengujian, bukan satu jawaban teks kanonis. Isi test harness lengkap disimpan pada arsip sumber.} \\\hline
-1 & {\ttfamily\scriptsize Please provide a self-contained Python script that solves the following problem in a markdown code block:} & {\ttfamily\scriptsize Kriteria berbasis test harness HumanEval+; kunci berupa fungsi referensi dan rangkaian pengujian, bukan satu jawaban teks kanonis. Isi test harness lengkap disimpan pada arsip sumber.} \\\hline
-2 & {\ttfamily\scriptsize Please provide a self-contained Python script that solves the following problem in a markdown code block:} & {\ttfamily\scriptsize Kriteria berbasis test harness HumanEval+; kunci berupa fungsi referensi dan rangkaian pengujian, bukan satu jawaban teks kanonis. Isi test harness lengkap disimpan pada arsip sumber.} \\\hline
-3 & {\ttfamily\scriptsize Please provide a self-contained Python script that solves the following problem in a markdown code block:} & {\ttfamily\scriptsize Kriteria berbasis test harness HumanEval+; kunci berupa fungsi referensi dan rangkaian pengujian, bukan satu jawaban teks kanonis. Isi test harness lengkap disimpan pada arsip sumber.} \\\hline
-4 & {\ttfamily\scriptsize Please provide a self-contained Python script that solves the following problem in a markdown code block:} & {\ttfamily\scriptsize Kriteria berbasis test harness HumanEval+; kunci berupa fungsi referensi dan rangkaian pengujian, bukan satu jawaban teks kanonis. Isi test harness lengkap disimpan pada arsip sumber.} \\\hline
-\end{longtable}
-\endgroup
+0 & {\ttfamily\scriptsize from typing import List\newline \newline \newline def has\_close\_elements(numbers: List[float], threshold: float) -> bool:\newline     """ Check if in given list of numbers, are any two numbers closer to each other than\newline     given threshold.\newline     >>> has\_close\_elements([1.0, 2.0, 3.0], 0.5)\newline     False\newline     >>> has\_close\_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)\newline     True\newline     """} & {\ttfamily\scriptsize Test harness EvalPlus untuk fungsi has\_close\_elements; kunci berupa kasus uji dan keluaran yang diharapkan.} \\\hline
+1 & {\ttfamily\scriptsize from typing import List\newline \newline \newline def mean\_absolute\_deviation(numbers: List[float]) -> float:\newline     """ For a given list of input numbers, calculate Mean Absolute Deviation\newline     around the mean of this dataset.\newline     Mean Absolute Deviation is the average absolute difference between each\newline     element and a centerpoint (mean in this case):\newline     MAD = average | x - x\_mean |\newline     >>> mean\_absolute\_deviation([1.0, 2.0, 3.0, 4.0])\newline     1.0\newline     """} & {\ttfamily\scriptsize Test harness EvalPlus untuk fungsi mean\_absolute\_deviation; kunci berupa kasus uji dan keluaran yang diharapkan.} \\\hline
+2 & {\ttfamily\scriptsize from typing import List\newline \newline \newline def parse\_nested\_parens(paren\_string: str) -> List[int]:\newline     """ Input to this function is a string represented multiple groups for nested parentheses separated by spaces.\newline     For each of the group, output the deepest level of nesting of parentheses.\newline     E.g. (()()) has maximum two levels of nesting while ((())) has three.\newline \newline     >>> parse\_nested\_parens('(()()) ((())) () ((())()())')\newline     [2, 3, 1, 3]\newline     """} & {\ttfamily\scriptsize Test harness EvalPlus untuk fungsi parse\_nested\_parens; kunci berupa kasus uji dan keluaran yang diharapkan.} \\\hline
+3 & {\ttfamily\scriptsize from typing import List\newline \newline \newline def filter\_by\_substring(strings: List[str], substring: str) -> List[str]:\newline     """ Filter an input list of strings only for ones that contain given substring\newline     >>> filter\_by\_substring([], 'a')\newline     []\newline     >>> filter\_by\_substring(['abc', 'bacd', 'cde', 'array'], 'a')\newline     ['abc', 'bacd', 'array']\newline     """} & {\ttfamily\scriptsize Test harness EvalPlus untuk fungsi filter\_by\_substring; kunci berupa kasus uji dan keluaran yang diharapkan.} \\\hline
+4 & {\ttfamily\scriptsize from typing import List, Tuple\newline \newline \newline def rolling\_max(numbers: List[int]) -> List[int]:\newline     """ From a given list of integers, generate a list of rolling maximum element found until given moment\newline     in the sequence.\newline     >>> rolling\_max([1, 2, 3, 2, 3, 4, 2])\newline     [1, 2, 3, 3, 3, 4, 4]\newline     """} & {\ttfamily\scriptsize Test harness EvalPlus untuk fungsi rolling\_max; kunci berupa kasus uji dan keluaran yang diharapkan.} \\\hline
+\end{longtable}\endgroup

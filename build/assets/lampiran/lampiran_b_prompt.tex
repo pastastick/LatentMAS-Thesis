@@ -3,14 +3,16 @@
 \renewcommand{\tablename}{Lampiran}
 \renewcommand{\thetable}{\arabic{table}}
 \setcounter{table}{0}
-Lampiran ini menyajikan template prompt yang digunakan oleh empat agen dalam eksperimen. Template diambil dari berkas \texttt{bench.yaml}; variabel Jinja seperti \texttt{question}, \texttt{context}, \texttt{handoff}, dan \texttt{task\_family} diisi oleh pipeline pada saat eksekusi.
+Lampiran ini menyajikan template prompt yang digunakan oleh empat agen dalam eksperimen. Template diambil dari berkas \texttt{bench.yaml}; variabel Jinja seperti \texttt{question}, \texttt{context}, \texttt{handoff}, dan \texttt{task\_family} diisi oleh pipeline pada saat eksekusi. Isi instruksi dipertahankan dalam bahasa aslinya.
+\par\smallskip
+\noindent\footnotesize\textbf{Sumber GitHub:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/prompts/bench.yaml}{template prompt bench.yaml}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/pipeline.py}{pengisian variabel dan mode handoff}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/mas/agent.py}{render prompt agen}.\par\medskip
 \section*{System Prompt}
 System prompt berikut digunakan oleh Planner, Critic, Refiner, dan Judger.
 \begingroup\footnotesize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.12}
 \begin{longtable}{|p{0.18\textwidth}|p{0.74\textwidth}|}
-\hline
+\caption{System prompt seluruh agen.}\\\hline
 \textbf{Agen} & \textbf{System prompt} \\\hline
 \endfirsthead
 \multicolumn{2}{r}{}\\\hline
@@ -27,6 +29,7 @@ Judger & {\ttfamily\scriptsize You are Qwen, created by Alibaba Cloud. You are a
 
 \section*{User Prompt Setiap Agen}
 User prompt ditampilkan sebagai template sumber, bukan hasil render untuk satu pertanyaan tertentu. Cabang \texttt{handoff=text} memuat keluaran agen sebelumnya dalam bentuk teks, sedangkan cabang \texttt{handoff=kv} menyatakan bahwa informasi tersebut diteruskan melalui KV-cache.
+\subsection*{Agen Planner}
 \begingroup\scriptsize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.12}
@@ -39,10 +42,11 @@ User prompt ditampilkan sebagai template sumber, bukan hasil render untuk satu p
 \endhead
 \hline\multicolumn{2}{r}{}\\\endfoot
 \hline\endlastfoot
-User prompt & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline \{\{ question \}\}\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:}
+User prompt & {\ttfamily\scriptsize You are a Planner Agent. Given an input question, design a clear, step-by-step plan for how to solve the question.\newline \newline \#\# Input Question:\newline \{\{ question \}\}\newline \newline Your outlined plan should be concise with a few bullet points for each step. Do not produce the final answer.\newline \newline Now output your plan to solve the question below:} \\\hline
 \end{longtable}
 \endgroup
 
+\subsection*{Agen Critic}
 \begingroup\scriptsize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.12}
@@ -55,11 +59,11 @@ User prompt & {\ttfamily\scriptsize You are a Planner Agent. Given an input ques
 \endhead
 \hline\multicolumn{2}{r}{}\\\endfoot
 \hline\endlastfoot
-User prompt & {\ttfamily\scriptsize Question: \{\{ question \}\}\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \{\% if handoff == 'text' \%\}\newline \#\# Plan from Planner Agent:\newline \{\{ context \}\}\newline \{\% else \%\}\newline The plan information is provided in latent KV representation format.\newline \{\% endif \%\}\newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:}
+User prompt & {\ttfamily\scriptsize Question: \{\{ question \}\}\newline \newline You are a Critic Agent to evaluate the correctness of the input plan for the given question and provide helpful feedback for improving the plan.\newline \{\% if handoff == 'text' \%\}\newline \#\# Plan from Planner Agent:\newline \{\{ context \}\}\newline \{\% else \%\}\newline The plan information is provided in latent KV representation format.\newline \{\% endif \%\}\newline Review the plan and question and output:\newline (1) original plan contents\newline (2) constructive feedback on the original plan.\newline \newline Format your response as follows:\newline Original Plan: [Copy the provided Planner Agent's plan here]\newline Feedback: [Your detailed feedback to improve the plan here]\newline \newline Now, output your response below:} \\\hline
 \end{longtable}
 \endgroup
 
-
+\subsection*{Agen Refiner}
 \begingroup\scriptsize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.12}

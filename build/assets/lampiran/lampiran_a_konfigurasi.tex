@@ -3,13 +3,15 @@
 \renewcommand{\tablename}{Lampiran}
 \renewcommand{\thetable}{\arabic{table}}
 \setcounter{table}{0}
-Lampiran ini memuat konfigurasi eksperimen utama yang digunakan pada medium komunikasi teks dan KV-cache. Nilai konfigurasi diperoleh dari metadata berkas hasil benchmark, argumen eksekusi, serta implementasi backend. Nilai yang khusus untuk metode tertentu ditampilkan terpisah; parameter yang tidak digunakan diberi tanda tidak berlaku.
-\section*{Lampiran 1. Konfigurasi Umum}
+Lampiran ini menyajikan konfigurasi medium teks dan KV-cache, parameter keempat metode penalaran laten, lingkungan komputasi RunPod, mekanisme paralelisme, serta estimasi biaya untuk 15 sel eksperimen utama.
+\par\smallskip
+\noindent\footnotesize\textbf{Sumber GitHub:} \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/configs/matriks.yaml}{matriks eksperimen}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/run_bench.py}{runner benchmark}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/bench/pipeline.py}{pipeline agen}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/scripts/jalankan_matriks.py}{running paralel}; \href{https://github.com/pastastick/LatentMAS-Thesis/blob/main/code/komputation/backend/llm/engine.py}{LLM dan cache model}.\par\medskip
+
 \begingroup\footnotesize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.30\textwidth}|p{0.30\textwidth}|p{0.30\textwidth}|}
-\hline
+\begin{longtable}{|p{0.31\textwidth}|p{0.29\textwidth}|p{0.29\textwidth}|}
+\caption{Konfigurasi umum medium teks dan KV-cache.}\\\hline
 \textbf{Parameter} & \textbf{Medium teks} & \textbf{Medium KV-cache} \\\hline
 \endfirsthead
 \multicolumn{3}{r}{}\\\hline
@@ -18,7 +20,7 @@ Lampiran ini memuat konfigurasi eksperimen utama yang digunakan pada medium komu
 \hline\multicolumn{3}{r}{}\\\endfoot
 \hline\endlastfoot
 Model & Qwen/Qwen3-8B & Qwen/Qwen3-8B \\\hline
-Rantai agen & Planner → Critic → Refiner → Judger & Planner → Critic → Refiner → Judger \\\hline
+Rantai agen & Planner $\rightarrow$ Critic $\rightarrow$ Refiner $\rightarrow$ Judger & Planner $\rightarrow$ Critic $\rightarrow$ Refiner $\rightarrow$ Judger \\\hline
 Jumlah soal per benchmark & 100 & 100 \\\hline
 Seed pemilihan soal & 0 & 0 \\\hline
 Seed generasi & 0 & 0 \\\hline
@@ -26,22 +28,21 @@ Latent steps maksimum & Tidak digunakan & 10 \\\hline
 Ambang early-stop cosine & Tidak digunakan & 0,999 \\\hline
 Temperature generasi teks & 0,6 & 0,6 (Judger) \\\hline
 Top-p generasi teks & 0,95 & 0,95 (Judger) \\\hline
-Top-k generasi teks & 20 & 20 (judger) \\\hline
-Maksimum token keluaran & 2048 & 2048 (Judger) \\\hline
-Batas konteks teks antar agen & 8000 karakter & Tidak berlaku \\\hline
+Top-k generasi teks & 20 (nilai bawaan engine) & 20 pada Judger; tidak digunakan pada agen kv\_only \\\hline
+Repetition penalty & 1,05 (nilai bawaan engine) & 1,05 pada Judger \\\hline
+Maksimum token keluaran & 2048 per panggilan teks & 2048 pada Judger \\\hline
+Batas konteks teks antar-agen & 8000 karakter & Tidak berlaku; handoff melalui KV-cache \\\hline
 Thinking Qwen3 & Nonaktif & Nonaktif \\\hline
 Timeout evaluasi kode & 10 detik & 10 detik \\\hline
-Pembersihan cache GPU & Setiap 25 soal & Setiap 25 soal
+Pembersihan cache GPU & Setiap 25 soal & Setiap 25 soal \\\hline
 \end{longtable}
 \endgroup
 
-\section*{Lampiran 2. Konfigurasi Metode KV-cache}
-Empat metode menggunakan batas langkah laten dan suhu yang sama. Parameter $\beta$ hanya digunakan pada MoI. Parameter realignment hanya berpengaruh pada metode raw; pada soft, sample, dan MoI, matriks realignment tidak digunakan dalam pembentukan vektor laten.
 \begingroup\footnotesize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.12}
 \begin{longtable}{|p{0.18\textwidth}|p{0.20\textwidth}|p{0.16\textwidth}|p{0.12\textwidth}|p{0.22\textwidth}|}
-\hline
+\caption{Parameter khusus metode penalaran laten.}\\\hline
 \textbf{Metode} & \textbf{Latent steps maksimum} & \textbf{Suhu laten $T$} & \textbf{$\beta$} & \textbf{Realignment} \\\hline
 \endfirsthead
 \multicolumn{5}{r}{}\\\hline
@@ -49,19 +50,73 @@ Empat metode menggunakan batas langkah laten dan suhu yang sama. Parameter $\bet
 \endhead
 \hline\multicolumn{5}{r}{}\\\endfoot
 \hline\endlastfoot
-RAW & 10 & 0,7 & — & Ya \\\hline
-SOFT & 10 & 0,7 & — & Tidak digunakan \\\hline
-SAMPLE & 10 & 0,7 & — & Tidak digunakan \\\hline
-MOI & 10 & 0,7 & 1,0 & Tidak digunakan
+RAW & 10 & 0,7 & — & Digunakan \\\hline
+SOFT & 10 & 0,7 & — & Tidak digunakan dalam formulasi \\\hline
+SAMPLE & 10 & 0,7 & — & Tidak digunakan dalam formulasi \\\hline
+MOI & 10 & 0,7 & 1,0 & Tidak digunakan dalam formulasi \\\hline
 \end{longtable}
 \endgroup
 
-\section*{Lampiran 3. Lingkungan Eksekusi}
+\noindent Parameter $\beta$ hanya berlaku untuk MOI. Nilai 10 merupakan batas anggaran langkah laten; nilai ini tidak menyatakan bahwa setiap agen selalu menjalankan tepat 10 langkah karena mekanisme early-stop dapat menghentikan rollout lebih awal.
+
 \begingroup\footnotesize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.12}
-\begin{longtable}{|p{0.30\textwidth}|p{0.62\textwidth}|}
-\hline
+\begin{longtable}{|p{0.34\textwidth}|p{0.58\textwidth}|}
+\caption{Spesifikasi template RunPod dan tarif komputasi.}\\\hline
+\textbf{Komponen} & \textbf{Spesifikasi} \\\hline
+\endfirsthead
+\multicolumn{2}{r}{}\\\hline
+\textbf{Komponen} & \textbf{Spesifikasi} \\\hline
+\endhead
+\hline\multicolumn{2}{r}{}\\\endfoot
+\hline\endlastfoot
+GPU & NVIDIA A40 \\\hline
+Memori GPU & 48 GB VRAM \\\hline
+RAM & 50 GB \\\hline
+CPU & 9 vCPU \\\hline
+Sistem operasi & Ubuntu 24.04 \\\hline
+Framework & PyTorch 2.8.0 \\\hline
+Versi CUDA pada template & 12.8.1 \\\hline
+Model dtype & bfloat16 pada GPU \\\hline
+Disk container & 50 GB \\\hline
+Volume persisten & 80 GB \\\hline
+Tarif GPU & US\$0,59 per jam \\\hline
+Tarif disk container & US\$0,007 per jam \\\hline
+Tarif gabungan & US\$0,597 per jam; tampilan RunPod membulatkan menjadi US\$0,60 per jam \\\hline
+\end{longtable}
+\endgroup
+
+\begingroup\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|p{0.38\textwidth}|p{0.54\textwidth}|}
+\caption{Pengaturan paralelisme dan pengaman VRAM pada runner benchmark.}\\\hline
+\textbf{Pengaturan} & \textbf{Nilai atau perilaku} \\\hline
+\endfirsthead
+\multicolumn{2}{r}{}\\\hline
+\textbf{Pengaturan} & \textbf{Nilai atau perilaku} \\\hline
+\endhead
+\hline\multicolumn{2}{r}{}\\\endfoot
+\hline\endlastfoot
+Unit paralel & Satu sel eksperimen benchmark dalam satu proses \\\hline
+Pemakaian VRAM per sel benchmark & Sekitar 18 GB \\\hline
+Jumlah slot GPU bawaan & 2 proses benchmark bersamaan \\\hline
+Ambang VRAM bebas & 24.000 MiB sebelum sel GPU baru diluncurkan \\\hline
+Jeda antar-start & 30 detik \\\hline
+Percobaan ulang sel gagal & Maksimum 1 kali secara bawaan \\\hline
+Urutan agen dalam satu sel & Sekuensial: Planner, Critic, Refiner, Judger \\\hline
+Penggunaan model di dalam proses & Model Qwen3-8B dimuat pada cache proses dan dipakai ulang oleh backend agen \\\hline
+\end{longtable}
+\endgroup
+
+\noindent Pemeriksaan VRAM dilakukan melalui \texttt{nvidia-smi}. Satu sel benchmark menggunakan sekitar 18 GB VRAM. Jika VRAM bebas kurang dari 24.000 MiB ketika runner hendak meluncurkan sel tambahan, runner menunda peluncuran tersebut; runner tidak menghentikan sel yang sedang berjalan. Jika sebuah sel gagal karena \textit{Out of Memory}, sel tersebut dapat diantrikan ulang setelah proses lain selesai. Angka 18 GB merupakan perkiraan kebutuhan satu sel benchmark, bukan alokasi VRAM terpisah untuk setiap agen. Empat agen di dalam satu sel tidak dijalankan secara paralel.
+
+\begingroup\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|p{0.45\textwidth}|p{0.47\textwidth}|}
+\caption{Estimasi penggunaan waktu dan biaya RunPod untuk 15 sel eksperimen utama.}\\\hline
 \textbf{Komponen} & \textbf{Nilai} \\\hline
 \endfirsthead
 \multicolumn{2}{r}{}\\\hline
@@ -69,12 +124,13 @@ MOI & 10 & 0,7 & 1,0 & Tidak digunakan
 \endhead
 \hline\multicolumn{2}{r}{}\\\endfoot
 \hline\endlastfoot
-GPU & NVIDIA A40 \\\hline
-Memori GPU & 46 GB \\\hline
-CUDA & 12.4 \\\hline
-PyTorch & 2.6.0+cu124 \\\hline
-Model dtype & bfloat16 pada GPU \\\hline
-Backend & Hugging Face Transformers, inferensi lokal \\\hline
-Mode thinking & Nonaktif (/no\_think)
+Jumlah sel utama & 15 sel (3 benchmark $\times$ 1 medium teks + 4 metode KV-cache) \\\hline
+Akumulasi waktu eksekusi semua sel & 37.978,7 detik atau 10,55 jam-sel \\\hline
+Batas bawah waktu dinding pada 2 slot & Sekitar 5,27 jam (ideal, tanpa jeda) \\\hline
+Tarif gabungan per jam & US\$0,597 \\\hline
+Estimasi biaya pada tarif rinci & Sekitar US\$3,15 \\\hline
+Estimasi biaya menggunakan tarif tampilan US\$0,60/jam & Sekitar US\$3,16 \\\hline
 \end{longtable}
 \endgroup
+
+\noindent Akumulasi 10,55 jam-sel dibagi dua slot menghasilkan batas bawah ideal sekitar 5,27 jam waktu dinding. Durasi riil dapat lebih panjang karena ketidakseimbangan waktu antarsel, jeda 30 detik antar-start, pemeriksaan ambang VRAM, pemuatan model, dan waktu idle. Biaya aktual ditentukan oleh waktu hidup instance RunPod. Nilai di atas merupakan estimasi batas bawah, bukan tagihan historis; biaya persiapan pod, pengunduhan model, volume persisten tambahan, pajak, dan variasi tarif lokasi tidak termasuk.
