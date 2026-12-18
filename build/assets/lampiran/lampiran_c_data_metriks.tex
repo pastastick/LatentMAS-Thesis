@@ -1,0 +1,47 @@
+\chapter{DATA METRIKS}
+\label{lampiran:data-metriks}
+\renewcommand{\tablename}{Lampiran}
+\renewcommand{\thetable}{\arabic{table}}
+\setcounter{table}{0}
+Lampiran ini menyajikan data metrik dari 15 sel eksperimen utama (satu kondisi teks dan empat metode KV-cache pada tiga benchmark). Nilai disalin dari berkas agregat \texttt{bench\_tabel.csv}.
+\section*{Metrik per Sel Eksperimen}
+Jumlah token masukan dan keluaran merupakan agregat yang tercatat pada panggilan LLM yang menghasilkan log. Pada medium KV-cache, tiga agen awal berjalan dalam mode \texttt{kv\_only}; karena itu, token yang tercatat pada kolom Kondisi selain TEKT hanya merepresentasikan token milik agen judger.
+\begingroup\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|p{0.10\textwidth}|p{0.09\textwidth}|p{0.04\textwidth}|p{0.07\textwidth}|p{0.08\textwidth}|p{0.12\textwidth}|p{0.12\textwidth}|p{0.07\textwidth}|p{0.10\textwidth}|p{0.10\textwidth}|}
+\caption{Data metrik setiap sel eksperimen utama.}\\\hline
+\textbf{Benchmark} & \textbf{Kondisi} & \textbf{n} & \textbf{Akurasi} & \textbf{Format rate} & \textbf{Token masuk} & \textbf{Token keluar} & \textbf{Panggilan} & \textbf{Waktu total (s)} & \textbf{Detik/soal} \\\hline
+\endfirsthead
+\multicolumn{10}{r}{\textit{Lanjutan dari halaman sebelumnya}}\\\hline
+\textbf{Benchmark} & \textbf{Kondisi} & \textbf{n} & \textbf{Akurasi} & \textbf{Format rate} & \textbf{Token masuk} & \textbf{Token keluar} & \textbf{Panggilan} & \textbf{Waktu total (s)} & \textbf{Detik/soal} \\\hline
+\endhead
+\hline\multicolumn{10}{r}{\textit{Bersambung ke halaman berikutnya}}\\\endfoot
+\hline\endlastfoot
+GSM8K & TEXT & 100 & 0,90 & 1,00 & 182.240 & 84.471 & 400 & 4.919,1 & 49,2 \\\hline
+GSM8K & RAW & 100 & 0,83 & 0,98 & 18.508 & 21.148 & 100 & 1.971,8 & 19,7 \\\hline
+GSM8K & SOFT & 100 & 0,88 & 1,00 & 18.508 & 19.233 & 100 & 1.447,3 & 14,5 \\\hline
+GSM8K & SAMPLE & 100 & 0,86 & 0,97 & 18.508 & 18.736 & 100 & 1.645,9 & 16,5 \\\hline
+GSM8K & MOI & 100 & 0,92 & 1,00 & 18.508 & 18.979 & 100 & 1.585,4 & 15,9 \\\hline
+ARC-C & TEXT & 100 & 0,93 & 1,00 & 203.501 & 108.099 & 400 & 7.595,7 & 76,0 \\\hline
+ARC-C & RAW & 100 & 0,89 & 1,00 & 21.379 & 21.936 & 100 & 2.057,9 & 20,6 \\\hline
+ARC-C & SOFT & 100 & 0,94 & 1,00 & 21.379 & 15.413 & 100 & 1.400,1 & 14,0 \\\hline
+ARC-C & SAMPLE & 100 & 0,94 & 1,00 & 21.379 & 14.577 & 100 & 1.325,9 & 13,3 \\\hline
+ARC-C & MOI & 100 & 0,91 & 0,98 & 21.379 & 14.501 & 100 & 1.531,5 & 15,3 \\\hline
+HumanEval+ & TEXT & 100 & 0,76 & 1,00 & 279.393 & 99.720 & 400 & 6.925,1 & 69,3 \\\hline
+HumanEval+ & RAW & 100 & 0,42 & 1,00 & 33.876 & 17.681 & 100 & 1.782,8 & 17,8 \\\hline
+HumanEval+ & SOFT & 100 & 0,69 & 0,96 & 33.876 & 12.150 & 100 & 1.141,5 & 11,4 \\\hline
+HumanEval+ & SAMPLE & 100 & 0,74 & 1,00 & 33.876 & 12.600 & 100 & 1.241,1 & 12,4 \\\hline
+HumanEval+ & MOI & 100 & 0,72 & 1,00 & 33.876 & 12.156 & 100 & 1.407,6 & 14,1 \\\hline
+\end{longtable}
+\endgroup
+
+\section*{Definisi Kolom}
+\begin{itemize}
+\item \textbf{Akurasi}: proporsi soal yang dinilai benar.
+\item \textbf{Format rate}: proporsi keluaran yang memenuhi format evaluasi.
+\item \textbf{Token masuk/keluar}: jumlah token yang direkam pada panggilan teks yang dilog oleh backend.
+\item \textbf{Panggilan}: jumlah panggilan LLM yang tercatat pada log untuk satu sel.
+\item \textbf{Waktu total}: waktu eksekusi seluruh sel; \textbf{detik/soal}: waktu rata-rata menurut agregat benchmark.
+\end{itemize}
+Nilai langkah laten aktual per agen, panjang KV-cache akhir per agen, serta puncak penggunaan memori GPU tidak disajikan karena tidak tersedia secara konsisten pada log utama yang diarsipkan.

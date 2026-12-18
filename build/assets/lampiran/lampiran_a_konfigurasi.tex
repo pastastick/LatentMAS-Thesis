@@ -1,0 +1,80 @@
+\chapter{KONFIGURASI}
+\label{lampiran:konfigurasi}
+\renewcommand{\tablename}{Lampiran}
+\renewcommand{\thetable}{\arabic{table}}
+\setcounter{table}{0}
+Lampiran ini memuat konfigurasi eksperimen utama yang digunakan pada medium komunikasi teks dan KV-cache. Nilai konfigurasi diperoleh dari metadata berkas hasil benchmark, argumen eksekusi, serta implementasi backend. Nilai yang khusus untuk metode tertentu ditampilkan terpisah; parameter yang tidak digunakan diberi tanda tidak berlaku.
+\section*{Lampiran 1. Konfigurasi Umum}
+\begingroup\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|p{0.30\textwidth}|p{0.30\textwidth}|p{0.30\textwidth}|}
+\hline
+\textbf{Parameter} & \textbf{Medium teks} & \textbf{Medium KV-cache} \\\hline
+\endfirsthead
+\multicolumn{3}{r}{}\\\hline
+\textbf{Parameter} & \textbf{Medium teks} & \textbf{Medium KV-cache} \\\hline
+\endhead
+\hline\multicolumn{3}{r}{}\\\endfoot
+\hline\endlastfoot
+Model & Qwen/Qwen3-8B & Qwen/Qwen3-8B \\\hline
+Rantai agen & Planner → Critic → Refiner → Judger & Planner → Critic → Refiner → Judger \\\hline
+Jumlah soal per benchmark & 100 & 100 \\\hline
+Seed pemilihan soal & 0 & 0 \\\hline
+Seed generasi & 0 & 0 \\\hline
+Latent steps maksimum & Tidak digunakan & 10 \\\hline
+Ambang early-stop cosine & Tidak digunakan & 0,999 \\\hline
+Temperature generasi teks & 0,6 & 0,6 (Judger) \\\hline
+Top-p generasi teks & 0,95 & 0,95 (Judger) \\\hline
+Top-k generasi teks & 20 & 20 (judger) \\\hline
+Maksimum token keluaran & 2048 & 2048 (Judger) \\\hline
+Batas konteks teks antar agen & 8000 karakter & Tidak berlaku \\\hline
+Thinking Qwen3 & Nonaktif & Nonaktif \\\hline
+Timeout evaluasi kode & 10 detik & 10 detik \\\hline
+Pembersihan cache GPU & Setiap 25 soal & Setiap 25 soal
+\end{longtable}
+\endgroup
+
+\section*{Lampiran 2. Konfigurasi Metode KV-cache}
+Empat metode menggunakan batas langkah laten dan suhu yang sama. Parameter $\beta$ hanya digunakan pada MoI. Parameter realignment hanya berpengaruh pada metode raw; pada soft, sample, dan MoI, matriks realignment tidak digunakan dalam pembentukan vektor laten.
+\begingroup\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|p{0.18\textwidth}|p{0.20\textwidth}|p{0.16\textwidth}|p{0.12\textwidth}|p{0.22\textwidth}|}
+\hline
+\textbf{Metode} & \textbf{Latent steps maksimum} & \textbf{Suhu laten $T$} & \textbf{$\beta$} & \textbf{Realignment} \\\hline
+\endfirsthead
+\multicolumn{5}{r}{}\\\hline
+\textbf{Metode} & \textbf{Latent steps maksimum} & \textbf{Suhu laten $T$} & \textbf{$\beta$} & \textbf{Realignment} \\\hline
+\endhead
+\hline\multicolumn{5}{r}{}\\\endfoot
+\hline\endlastfoot
+RAW & 10 & 0,7 & — & Ya \\\hline
+SOFT & 10 & 0,7 & — & Tidak digunakan \\\hline
+SAMPLE & 10 & 0,7 & — & Tidak digunakan \\\hline
+MOI & 10 & 0,7 & 1,0 & Tidak digunakan
+\end{longtable}
+\endgroup
+
+\section*{Lampiran 3. Lingkungan Eksekusi}
+\begingroup\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{|p{0.30\textwidth}|p{0.62\textwidth}|}
+\hline
+\textbf{Komponen} & \textbf{Nilai} \\\hline
+\endfirsthead
+\multicolumn{2}{r}{}\\\hline
+\textbf{Komponen} & \textbf{Nilai} \\\hline
+\endhead
+\hline\multicolumn{2}{r}{}\\\endfoot
+\hline\endlastfoot
+GPU & NVIDIA A40 \\\hline
+Memori GPU & 46 GB \\\hline
+CUDA & 12.4 \\\hline
+PyTorch & 2.6.0+cu124 \\\hline
+Model dtype & bfloat16 pada GPU \\\hline
+Backend & Hugging Face Transformers, inferensi lokal \\\hline
+Mode thinking & Nonaktif (/no\_think)
+\end{longtable}
+\endgroup
